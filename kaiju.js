@@ -8,7 +8,7 @@ const KAIJU=[
  {n:'KUROGANE',s:'BLACK SUNRISE',c:'#b48cff',d:'#3a1c90',m:['#403c58','#050309'],v:40,roar:1.6,story:['1983. The first brick falls from the sky.','Every wall since then has grown out of it.'],half:'It remembers you.',end:'The wall is down.',acts:['spiral','cross','brood','stampede']}];
 const kingOf=f=>f>20?(f/4-1)%5:caveOf(f),kaiju=b=>KAIJU[b.k],kname=(k,f)=>KAIJU[k].n+(f>20?' II':'');
 const KX=360,KY=160;
-const newKaiju=f=>{const c=caveOf(f),k=kingOf(f),hp=Math.round([150,430,800,1250,1650+(f-20)*140][c]);return{x:W/2-KX/2,y:60,w:KX,h:KY,hp,max:hp,kind:'boss',flash:0,cd:1.2,s:0,row:0,k,dir:Math.random()<.5?-1:1,open:0,sg:7,turn:0,act:null,sig:null,rage:0,st:0,hx:0}};
+const newKaiju=f=>{const c=caveOf(f),k=kingOf(f),hp=Math.round([72,200,540,860,1350+(f-20)*140][c]);return{x:W/2-KX/2,y:60,w:KX,h:KY,hp,max:hp,kind:'boss',flash:0,cd:1.2,s:0,row:0,k,dir:Math.random()<.5?-1:1,open:0,sg:7,turn:0,act:null,sig:null,rage:0,st:0,hx:0}};
 let haz=[],arrive=null,mauled=0,dark=0;
 let hush=0; // 0 to 1: the ball slows while a signature is under way, so there is time to dodge and still play it
 const clearKaiju=()=>{hush=0;haz=[];arrive=null;mauled=0;dark=0};
@@ -78,9 +78,9 @@ function kaijuStep(b,dt){
  if(!b.sig&&!b.away){const v=K.v*(b.run||1)*(b.rage?1.25:1);b.st+=dt*(b.run?2.2:1);const p=b.st%1.15/1.15;b.x+=b.dir*v*2*Math.pow(Math.sin(p*Math.PI),2)*dt;if(b.st>=1.15){b.st-=1.15;if(!b.run){sfx.step(.25+b.k*.06);shake=Math.max(shake,.07+b.k*.012)}for(let i=0;i<4;i++)chips(b.x+Math.random()*b.w,b.y+b.h,'#8890a8',1,60)}
   if(b.x<0)b.dir=1;if(b.x+b.w>W)b.dir=-1;b.x=clamp(b.x,-8,W-b.w+8)}
  b.open+=((b.sig?1:b.act?.25:0)-b.open)*Math.min(1,dt*6);if(!b.sig||b.k)dark=Math.max(0,dark-dt*2);
- if(b.sig){b.sig.t+=dt;if(SIGN[b.k](b,b.sig,dt)){b.sig=null;b.sg=b.rage?11:15;b.cd=1.1}return}
+ if(b.sig){b.sig.t+=dt;if(SIGN[b.k](b,b.sig,dt)){b.sig=null;b.sg=(b.rage?11:15)*grit(1.3,1);b.cd=1.1}return}
  if((b.sg-=dt)<=0&&!b.act){b.sig={t:0,q:0,i:0};announce(b);return}
- if(b.act){b.act.t+=dt;if(ACT[b.act.n](b,b.act,dt)){b.act=null;b.cd=Math.max(.7,1.7-tierOf(G.floor)*.12)*(b.rage?.75:1)}}
+ if(b.act){b.act.t+=dt;if(ACT[b.act.n](b,b.act,dt)){b.act=null;b.cd=grit(1.7,1)*Math.max(.7,1.7-tierOf(G.floor)*.12)*(b.rage?.75:1)}}
  else if((b.cd-=dt)<=0)b.act={n:K.acts[b.turn++%K.acts.length],t:0,q:0,i:0}}
 function hazStep(dt){
  mauled=Math.max(0,mauled-dt);const b=shipOf();hush=clamp(hush+(b&&(b.sig||haz.length)?3:-2)*dt,0,1);

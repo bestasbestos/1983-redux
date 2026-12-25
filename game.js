@@ -81,8 +81,11 @@ const rel=k=>G.rel[k]||0,cave=()=>CAVES[caveOf(G.floor)];
 const pw=id=>{const u=G.power||G.perk;return u&&u.id===id?POW[id].v[u.t-1]:0};
 const block=()=>G.floor-1>>2,padY=()=>H-50;
 const dmg=()=>1+G.kills+rel('core')+pw('heavy');
-const padW=()=>112*(1+rel('oak')*.12)*(1+pw('wide')/100)*(pad.hurt>0?.6:1);
-const speed=()=>Math.min(800,530+G.floor*15)*(H/860)*(1+Math.min(.3,roundT/110))*(1-pw('slow')/100);
+const padW=()=>112*(1+rel('oak')*.12)*(1+pw('wide')/100)*(pad.hurt>0?grit(.8,.6):1);
+// How hard each floor plays, 0 to 1, up to the last kaiju; all of it after that. A kaiju is hard enough by itself, so its floor is
+// eased. grit(a,b) goes from a to b with it.
+const TOUGH=[0,.2,.38,.2,.46,.55,.62,.3,.66,.72,.76,.4,.8,.84,.88,.5,.92,.95,.98,.65],tough=()=>duo?1:TOUGH[G.floor-1]??1,grit=(a,b)=>a+(b-a)*tough();
+const speed=()=>Math.min(800,530+G.floor*15)*grit(.76,1)*(H/860)*(1+Math.min(.3,roundT/110))*(1-pw('slow')/100);
 
 function makePower(r){
  const t=tierOf(G.floor),ids=UPS.filter(k=>POW[k].from<=t);
@@ -256,14 +259,14 @@ function step(dt){
   for(const b of bricks){if(b.hp<=0)continue;if(b.kind==='boss')kaijuStep(b,dt);else if(b.kind==='turret'&&(b.cd-=dt)<=0)gun(b)}hazStep(dt);wallStep(dt);if(mode!=='play'&&!G.demo)return}
  for(const o of rocks){if(o.back){const t=opponent()||{x:W/2,y:0},l=Math.hypot(t.x-o.x,t.y-o.y)||1;o.x+=(t.x-o.x)/l*900*dt;o.y+=(t.y-o.y)/l*900*dt;o.a+=dt*20;if(l<26){o.dead=true;const s=shipOf();ring(o.x,o.y,70,BLUE);sfx.score();if(s)burn(s,dmg()*4,o.moon?.08:.03);hitFoe(o.sol?3:6)}continue}
   rockMore(o,dt);if(o.dead)continue;stopShot(o);if(o.dead)continue;o.x+=o.vx*dt;o.vy+=60*dt;o.y+=o.vy*dt;o.a+=dt*4;if(o.x<WALL+o.r||o.x>W-WALL-o.r)o.vx*=-1;
-  if(o.y+o.r>padY()&&o.y<padY()+40&&Math.abs(o.x-pad.x)<pad.w/2+o.r){o.dead=true;chips(o.x,padY(),LILA,8);if(!rel('hat')){pad.hurt=Math.max(pad.hurt,o.sol?1.6:3);buzz(50);shake=Math.max(shake,o.sol?.15:.3);sfx.crack()}}
+  if(o.y+o.r>padY()&&o.y<padY()+40&&Math.abs(o.x-pad.x)<pad.w/2+o.r){o.dead=true;chips(o.x,padY(),LILA,8);if(!rel('hat')){pad.hurt=Math.max(pad.hurt,(o.sol?1.6:3)*grit(.5,1));buzz(50);shake=Math.max(shake,o.sol?.15:.3);sfx.crack()}}
   if(o.y>H+20)o.dead=true}rocks=rocks.filter(o=>!o.dead);
  blasts(dt);
  if(foe&&!foe.out&&!foe.open&&!bricks.some(goal)){foe.open=true;foe.cd=Math.min(foe.cd,.6);ppu.wave=8;if(!G.demo)tags.push({s:'SHOWDOWN',x:W/2,y:H*.5,t:-.25,big:1})}
  if(foe?foe.out:!bricks.some(goal)){calmDown();clearT=.95;G.score+=100*G.floor;rocks=[];sfx.clear();versus=null;if(!G.demo)shout('KO',.45);ppu.wave=10;burst(W/2,H*.4,'#ffffff',110,2);ui();return}
  if(!balls.length){
   if(G.demo){serve();return}
-  G.lives--;combo=0;rally=0;heat=0;fever=false;muffle=1.3;slash(20,H-40,W-20,H-90,12,.4,0,1);ppu.mos=9;buzz([60,40,60]);sfx.lose();jolt(1);shove(1,.15);save();ui();
+  G.lives--;combo=0;rally=0;heat=0;fever=false;muffle=1.3;slash(20,H-40,W-20,H-90,12,.4,0,1);ppu.mos=9;buzz([60,40,60]);sfx.lose();jolt(1);shove(tough()<1?0:1,grit(.3,.15));save();ui();
   if(G.lives<=0)over();else{if(foe)balls=[{x:foe.x,y:58,vx:0,vy:1,hold:G.lives>1?1.2:1.75,foe:true,idle:0,trail:[]}];else serve();if(foe&&G.lives===1)foe.cd=Math.max(foe.cd,2);if(G.lives>1)say(`${G.lives} ${G.lives===1?'life':'lives'} left`)}}}
 function launch(){if(arrive){skipArrive();return}for(const b of balls)if(b.stuck){b.stuck=false;const a=(Math.random()-.5)*.9;b.vx=Math.sin(a);b.vy=-Math.cos(a);sfx.launch();versus=null}}
 
@@ -307,7 +310,8 @@ function begin(s){wake();G={...fresh(),...(s?{...s,...clean(s)}:{mods:locker.len
 function intro(){const f=G.floor,b=f%4===0;if(b)arriveStart(shipOf());else if(calm)shout('FLOOR '+f,.5);else versus={t:-.3,a:RIVALS[caveOf(f)],b:'FLOOR '+f};
  if(f===1)say(TOUCH?'Drag to move. Tap to strike.':'Move to steer. Click to strike.');else if((f-1)%4===0)say(`${cave().name}. Tier ${ROM[tierOf(f)]} power-ups.`)}
 function cleared(){
- record();const boss=G.floor%4===0;if(boss)G.lives++;
+ // every floor cleared gives a heart back, up to the five a run starts with; a kaiju gives one on top
+ record();const boss=G.floor%4===0;if(G.lives<5)G.lives++;if(boss)G.lives++;
  if(G.floor===LAST&&!G.won){G.won=true;mode='win';sfx.relic();
   show(`${big('ALL|CLEAR')}<p class="big">${G.score.toLocaleString()} points</p><nav class="menu"><button class="go" id="deep">Go deeper</button><button class="go" id="done">Finish</button></nav>`);
   $('deep').onclick=()=>pick(true);$('done').onclick=()=>{G.found.slice().forEach(secure);mem.set('run',null);title()};return}

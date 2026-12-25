@@ -8,12 +8,12 @@ let foe=null,rally=0,versus=null,lag=1;
 const newFoe=()=>({x:W/2,y:36,w:88+caveOf(G.floor)*7,hp:100,cd:1.8,tell:0,stun:0,safe:0,flash:0,out:false});
 const shipOf=()=>bricks.find(b=>b.kind==='boss'&&b.hp>0);
 const opponent=()=>{if(foe)return foe.out?null:foe;const b=shipOf();return b?{x:b.x+b.w/2,y:b.y+b.h/2,w:b.w*.6}:null};
-const pace=b=>(b.foe?1.1+Math.min(.28,G.floor*.014):1)*(1+Math.min(.35,rally*.035));
+const pace=b=>(b.foe?grit(1,1.1)+Math.min(.28,G.floor*.014):1)*(1+Math.min(.35,rally*.035));
 function smash(b){
  const y0=foe?foe.y:40,x=clamp(pad.x+(Math.random()<.5?-1:1)*(30+Math.random()*(50+G.floor*10)),50,W-50),a=Math.atan2(x-b.x,padY()-y0);
  Object.assign(b,{foe:true,pn:0,crit:false,in:null,idle:0,y:y0+16,vx:Math.sin(a),vy:Math.cos(a)});if(foe)foe.flash=.12;
  ring(b.x,b.y,80,LILA);slash(b.x-70,y0+28,b.x+70,y0+14,7,.18,0,1);shake=Math.max(shake,.12);sfx.smash()}
-function hitFoe(d){if(duo){harm(1-duo.turned,d);return}if(!foe||foe.out||clearT)return;foe.hp-=d/(1.15+caveOf(G.floor)*.12+G.mods.length*.2)*(foe.open?1.25:1);if(d>=5)foe.flash=.16;if(foe.hp<=0)ko()}
+function hitFoe(d){if(duo){harm(1-duo.turned,d);return}if(!foe||foe.out||clearT)return;foe.hp-=d*grit(1.4,1)/(1.15+caveOf(G.floor)*.12+G.mods.length*.2)*(foe.open?1.25:1);if(d>=5)foe.flash=.16;if(foe.hp<=0)ko()}
 // The ball got behind the rival.
 function score(b){
  const c=b.crit;b.crit=false;foe.stun=.8;foe.safe=1.1;stopT=.07;shake=Math.max(shake,.3);tags.push({s:c?'CRITICAL':'HIT',x:b.x,y:foe.y+56,t:0});G.score+=150*tierOf(G.floor);
@@ -31,7 +31,7 @@ function foeStep(dt,going){
  if(t&&t.y<H*.66){x=t.x+t.vx*speed()*m*Math.min(.85,f*.06);if(x<WALL)x=2*WALL-x;if(x>W-WALL)x=2*(W-WALL)-x}
  R.x=clamp(R.x+clamp(x+Math.sin(time*2.3+f)*R.w*.28-R.x,-v*dt,v*dt),lo,hi);
  if(!going)return;
- if(R.tell>0){if((R.tell-=dt)<=0){const c=caveOf(f),n=1+(c>=1)+(c>=3),vy=250+f*9,k=(pad.x-R.x)/((padY()-R.y)/vy)*.85;for(let i=0;i<n;i++)rocks.push({x:R.x,y:R.y+16,vx:k+(i-(n-1)/2)*130,vy,r:11,a:0,big:true});sfx.shot();R.cd=Math.max(1,2.8-f*.09)*(.7+Math.random()*.6)*(R.hp<35?.65:1)}}
+ if(R.tell>0){if((R.tell-=dt)<=0){const c=caveOf(f),n=1+(c>=1)+(c>=3),vy=(250+f*9)*grit(.75,1),k=(pad.x-R.x)/((padY()-R.y)/vy)*.85;for(let i=0;i<n;i++)rocks.push({x:R.x,y:R.y+16,vx:k+(i-(n-1)/2)*130,vy,r:11,a:0,big:true});sfx.shot();R.cd=grit(1.8,1)*Math.max(1,2.8-f*.09)*(.7+Math.random()*.6)*(R.hp<35?.65:1)}}
  else if((R.cd-=dt)<=0)R.tell=.4}
 
 /* ---- Loadout weapons ---- */

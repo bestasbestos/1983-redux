@@ -12,11 +12,11 @@ const spared=b=>ours(b)&&time-(b.took||0)>.25;
 let turf=null,bolts=[],tookAt=0;
 const topLine=()=>{const s=shipOf();return duo?86:s?s.y+s.h+6:foe?foe.y+34:-1e9},lowLine=()=>padY()-36;
 // Seconds from the middle to one end, with one side holding most of the wall. It comes down more slowly than it goes up, most of all for a kaiju.
-const PUSH=up=>duo?3.2:shipOf()?up?5:G.floor<5?45:30:up?6:9;
+const PUSH=up=>duo?3.2:shipOf()?up?5:30*grit(2,1):up?6:9*grit(2.6,1);
 
 function layWall(){
  const l=bricks.filter(b=>b.kind!=='boss'),boss=!!shipOf(),r=rngOf((G.seed|0)+G.floor*271);bolts=[];
- if(!duo)for(const b of l)if(canHold(b)&&r()<(boss?.65:Math.min(.28,(G.floor-1)*.025)))b.side=1;
+ if(!duo)for(const b of l)if(canHold(b)&&r()<(boss?grit(.35,.65):Math.min(.28,(G.floor-1)*.025)))b.side=1;
  const top=Math.min(...l.map(b=>b.y)),bot=Math.max(...l.map(b=>b.y+b.h));
  turf={y:0,v:0,kick:0,back:0,bal:0,near:0,far:0,q:0,g:3,said:0,n:Math.max(6,l.filter(canHold).length),up:Math.max(40,top-topLine()),dn:Math.max(80,lowLine()-bot),t:[2.2,2.8],crushed:[0,0]}}
 
@@ -29,7 +29,7 @@ function take(b,s){
  if(!duo&&!G.demo&&s===0&&G.floor===1&&turf&&!turf.said){turf.said=1;say('Blue bricks fight for you')}
  return true}
 // The rival's ball goes straight through the wall and takes what it touches, up to a point.
-function paint(b,R){if((b.pn|0)>=(G.floor<9?3:4))return;for(const o of bricks)if(canHold(o)&&o.side!==1&&gap(o,b.x,b.y)<R+4){take(o,1);b.pn=(b.pn|0)+1}}
+function paint(b,R){if((b.pn|0)>=Math.min(G.floor,G.floor<9?3:4))return;for(const o of bricks)if(canHold(o)&&o.side!==1&&gap(o,b.x,b.y)<R+4){take(o,1);b.pn=(b.pn|0)+1}}
 function seize(){for(const b of bricks)take(b,1)}
 // A shot stopped by a brick wears it down, and in the end turns it.
 function wear(b,by){
@@ -52,7 +52,7 @@ function shoot(b){
 function gun(b){b.cd=b.side===undefined?4.5+Math.random()*5:2.4+Math.random()*1.6;if(b.side===undefined)rockFrom(b,false);else shoot(b)}
 function volleys(dt){
  for(const s of[0,1]){
-  if((turf.t[s]-=dt)<=0){const l=bricks.filter(b=>heldBy(b,s)&&b.kind==='brick');turf.t[s]=(duo?3.6:2.9)+Math.random()*.8;
+  if((turf.t[s]-=dt)<=0){const l=bricks.filter(b=>heldBy(b,s)&&b.kind==='brick');turf.t[s]=((duo?3.6:2.9)+Math.random()*.8)*(s?grit(1.8,1):1);
    for(let n=l.length?Math.min(s&&shipOf()?2:4,1+(l.length/5|0)):0;n>0&&l.length;n--)l.splice(Math.random()*l.length|0,1)[0].aim=.42+n*.07}}
  for(const b of bricks)if(b.aim>0&&(b.aim-=dt)<=0&&b.hp>0&&b.side!==undefined)shoot(b);
  for(const o of bolts){
