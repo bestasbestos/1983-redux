@@ -38,7 +38,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:-4px}
 .ab{position:relative;isolation:isolate}#mods .ab{min-height:62px;background:none;padding-right:8px}.ab::before,.ab::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--c);transform-origin:left}.ab::after{z-index:-2;background:#ffffff24}.ab::before{transform:scaleX(var(--t,1))}
 .slot.ab.cool{color:#fff}.slot.ab{gap:6px}.ab.cool::before{opacity:.42}.ab.cool img{filter:brightness(0) invert(1)}.ab:active{filter:brightness(1.4)}.ab i{font-size:24px}.slot.ab b{white-space:normal}.ab i{flex:none}
 .ab.rdy{animation:rdy .5s}@keyframes rdy{0%{filter:brightness(3)}50%{filter:brightness(1)}70%{filter:brightness(2)}}
-kbd{font:18px/1 var(--disp);background:var(--dark);color:#fff;padding:2px 6px 3px;margin-left:auto}kbd+i{margin-left:4px}.touch kbd,.cool kbd{display:none}.touch kbd+i,.cool kbd+i{margin-left:auto}#pow .slot{min-height:42px}#mods .slot{flex:1 1 0}#mods .held{flex:none;width:auto;gap:4px;padding:4px 12px;background:repeating-linear-gradient(-45deg,#ffffff38 0 5px,#ffffff14 5px 10px)}.held img+img{width:20px!important;height:20px!important}
+.ab b+i{margin-left:auto}#pow .slot{min-height:42px}#mods .slot{flex:1 1 0}#mods .held{flex:none;width:auto;gap:4px;padding:4px 12px;background:repeating-linear-gradient(-45deg,#ffffff38 0 5px,#ffffff14 5px 10px)}.held img+img{width:20px!important;height:20px!important}
 .slot{clip-path:var(--chip);background:#ffffff24}
 .slot{min-height:50px;display:flex;align-items:center;gap:8px;padding:4px 14px;text-align:left;width:100%;font:22px/1 var(--disp);color:#ffffff80}
 .slot.on{background:var(--c);color:var(--dark)}
@@ -65,7 +65,7 @@ claude-share.shr{position:absolute;bottom:4px;right:0;--claude-color:#fff;--clau
 #ov.title{place-items:end start;padding-bottom:max(9vh,env(safe-area-inset-bottom));background:none}
 .title .box{padding:0 8px;width:min(560px,100%)}.title .box::before,.title .box::after{display:none}
 .title h2{display:block;transform:rotate(-5deg);margin-bottom:26px}
-.title h2 canvas{width:min(76%,34vh,330px)!important}.title h2 canvas+canvas{width:min(89%,40vh,387px)!important;margin:-26px 0 0 9%}
+.title h2 canvas{width:min(94%,40vh,384px)!important;margin:min(-9%,-3vh) 0 0 -2%}.title h2 canvas+canvas{width:min(89%,40vh,387px)!important;margin:-24px 0 0 9%}
 .title .go{font-size:46px;min-height:56px}
 #blaze{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}.title .box{z-index:1}
 /* Two players: a tray at each end, and menus in two halves. On a touch screen player 2 sits opposite, so theirs is turned round. */
@@ -81,7 +81,7 @@ claude-share.shr{position:absolute;bottom:4px;right:0;--claude-color:#fff;--clau
 .h1{--acc:#b48cff;--on:#0d0728}.half .top{gap:4px}.half .top h2{margin:0 0 0 -4px}.half .top h2 canvas{width:auto!important;max-height:56px}.half .top .go{flex:none;font-size:34px;min-height:44px;background:#ffffff30;color:#fff}.half .top .go.set{background:#fff;color:var(--dark)}.h1 .top .go.set{background:var(--vio)}
 .half .kit{margin:0;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}.half .kit>*{min-height:52px;padding:6px 4px 6px 9px;gap:7px}.half .kit b{font-size:21px;margin:0}.half .kit img.i{width:26px;height:26px}
 .ups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.ups button{display:grid;justify-items:center;align-content:center;gap:2px;min-height:62px;padding:5px 4px;background:#ffffff24;color:#fff;clip-path:var(--chip)}.ups b{font:400 17px/.95 var(--disp);text-align:center}.ups img.i{width:26px;height:26px}.ups .on{background:var(--c);color:var(--dark)}
-.half .menu{margin-top:8px}.end{padding:0 0 1vh 12px}.end h2 canvas{width:auto!important;max-height:min(84px,11vh)}.end p.big{font-size:38px;margin:0 0 0 4px}.end .go{font-size:32px;min-height:44px}.keys{display:flex;gap:6px}.keys kbd{margin:0}
+.half .menu{margin-top:8px}.end{padding:0 0 1vh 12px}.end h2 canvas{width:auto!important;max-height:min(84px,11vh)}.end p.big{font-size:38px;margin:0 0 0 4px}.end .go{font-size:32px;min-height:44px}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
 .cards button{background:#fff;color:var(--dark);padding:16px 16px 20px;text-align:left;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.25;clip-path:var(--chip)}
 .cards i{background:var(--acc);width:48px;height:48px;display:grid;place-items:center;transform:rotate(-6deg)}

@@ -35,6 +35,51 @@ function burning(g,s,z,X,y,t,front,p=0){
   if(e===1&&!calm)for(let i=0;i<9;i++){const o=(flame.t*(.5+i%3*.18)+i*.37+k*.2)%1,[a,b]=at((i*.618+k*.3)%1),r=o<.45?2:1;g.globalAlpha=1-o;g.fillStyle=o<.3&&!p?'#ffffff':o<.6?F.pale:F.body;g.fillRect(a+Math.sin(o*7+i)*4|0,b-4-o*30|0,r,r);g.globalAlpha=1}});
  g.restore()}
 
+/* ---- The title's plate: steel, riveted, with the year burnt into it and still on fire ---- */
+const PLATE={x:27,y:15,top:34,z:34,w:5.4},plateSize=s=>[Math.ceil(swipesOf(s,PLATE.z).w)+PLATE.x*2,PLATE.z+PLATE.y*2+PLATE.top+8];
+const STEELS=['#141829','#20263c','#2f3752','#424d6c','#5a678a','#7686ac','#98a8ce','#c6d2ee'];
+const plateSpr=(w,h)=>spr(['plate',w,h].join(),()=>{
+ const c=can(w,h),g=c.getContext('2d'),r=rngOf(1983),X=3,y=PLATE.top,pw=w-6,ph=h-PLATE.top-8,edge=(d,k,ax=0,ay=0)=>{const n=7,a=X-d+ax,b=y-d+ay,e=X+pw+d+ax,f=y+ph+d+ay;pl(g,k,a+n,b,e-n,b,e,b+n,e,f-n,e-n,f,a+n,f,a,f-n,a,b+n)};
+ g.globalAlpha=.55;edge(1,'#04020c',2,5);g.globalAlpha=1;edge(2,INK);edge(0,STEELS[1]);
+ g.save();g.beginPath();for(const[a,b]of[[X+7,y],[X+pw-7,y],[X+pw,y+7],[X+pw,y+ph-7],[X+pw-7,y+ph],[X+7,y+ph],[X,y+ph-7],[X,y+7]])g.lineTo(a,b);g.clip();
+ // brushed steel: every row its own shade, a soft light from the upper left, dithered
+ for(let j=0;j<ph;j++){const row=(r()-.5)*.9;for(let i=0;i<pw;i++){const v=4.5-j/ph*2.3-i/pw*.9+row+Math.exp(-Math.pow((i-j*.9-pw*.2)/13,2))*1.3+(r()-.5)*.35;bx(g,X+i,y+j,1,1,STEELS[clamp(Math.floor(v+BAY[(j&3)*4+(i&3)]-.5),0,6)])}}
+ for(let i=0;i<46;i++){const l=6+r()*34|0;g.globalAlpha=.25+r()*.4;bx(g,X+r()*pw|0,y+r()*ph|0,l,1,r()<.5?STEELS[7]:STEELS[0])}
+ for(let i=0;i<5;i++){const a=X+r()*pw,b=y+r()*ph,e=(r()-.5)*36,f=8+r()*14;g.globalAlpha=.7;blade(g,a,b,a+e,b+f,1,STEELS[0]);blade(g,a+1,b,a+e+1,b+f,.6,STEELS[7])}
+ g.globalAlpha=1;bx(g,X,y,pw,1,STEELS[7]);bx(g,X,y+1,pw,1,STEELS[6]);bx(g,X,y,1,ph,STEELS[6]);bx(g,X,y+ph-2,pw,2,STEELS[0]);bx(g,X+pw-2,y,2,ph,STEELS[1]);
+ // the pressed panel inside the row of rivets
+ const n=11,a=X+n,b=y+n,e=pw-n*2,f=ph-n*2;bx(g,a,b,e,1,STEELS[0]);bx(g,a,b,1,f,STEELS[0]);bx(g,a,b+f,e,1,STEELS[7]);bx(g,a+e,b,1,f+1,STEELS[6]);g.globalAlpha=.3;bx(g,a+1,b+1,e-1,f-1,STEELS[0]);g.globalAlpha=1;
+ // rivets, each with a little of what has run down from it
+ const rivet=(p,q)=>{g.globalAlpha=.4;bx(g,p-1,q+3,2,3+r()*7|0,'#1a1220');g.globalAlpha=1;disc(g,p+1,q+1,4,STEELS[0]);disc(g,p,q,3.4,STEELS[3]);disc(g,p,q,2.5,STEELS[5]);disc(g,p-1,q-1,1.4,'#eef4ff')};
+ const m=9;for(let i=0;i<=m;i++)for(const q of[y+6,y+ph-6])rivet(Math.round(X+7+(pw-14)*i/m),q);for(const p of[X+6,X+pw-6])for(const u of[.36,.64])rivet(p,Math.round(y+ph*u));
+ g.restore();return c});
+const pyre={w:0,h:0,on:-1,acc:0};
+function plate(q,c,o,t,dt){
+ const w=c.width,h=c.height,L=swipesOf(o.s,PLATE.z).filter(s=>s[6]>.6),hit=clamp(t/.13,0,1),F=TONE[0],B=pyre;if(t<=0)return;
+ q.save();q.imageSmoothingEnabled=false;if(hit<1){q.globalAlpha=Math.min(1,hit*2);q.translate(0,-(PLATE.top-4)*(1-hit*hit)|0)}q.drawImage(plateSpr(w,h),0,0);q.restore();
+ const on=L.map((_,i)=>clamp((t-.24-i*.05)/.1,0,1)),sum=on.reduce((a,b)=>a+b,0),ink=(g,d,k)=>L.forEach((s,i)=>{if(on[i])swipe(g,s,on[i],PLATE.w+d/s[6],k)});if(!sum)return;
+ if(B.w!==w||B.h!==h){Object.assign(B,{w,h,on:-1,f:new Float32Array(w*h),src:new Uint8Array(w*h),m:can(w,h),c:can(w,h)});B.g=B.c.getContext('2d');B.k=B.m.getContext('2d',{willReadFrequently:true});B.i=B.g.createImageData(w,h);B.b=new Uint32Array(B.i.data.buffer)}
+ const place=g=>g.translate(PLATE.x,PLATE.top+PLATE.y);
+ if(B.on!==sum){if(sum<B.on)B.f.fill(0);B.on=sum;B.k.clearRect(0,0,w,h);B.k.save();place(B.k);ink(B.k,-1,'#fff');B.k.restore();const d=B.k.getImageData(0,0,w,h).data;for(let i=0;i<w*h;i++)B.src[i]=d[i*4+3]>120}
+ // the fire: every hot spot of the lettering feeds it; it climbs a row at a time, wavers and cools
+ B.acc=calm?2:Math.min(.1,B.acc+dt);while(B.acc>1/40){B.acc-=1/40;const f=B.f,T=B.t=(B.t||0)+1/40;for(let u=0;u<w;u++){const cool=.082*(1+.7*Math.sin(u*.17+T*3.3)*Math.sin(u*.07-T*2.1)+.3*Math.sin(u*.43-T*6));for(let v=0;v<h-1;v++){const i=v*w+u;let e=f[i+w+(Math.random()*3|0)-1]-Math.random()*cool;if(B.src[i])e=Math.max(e,.66+Math.random()*.36);f[i]=e>0?e:0}}
+  if(B.acc<=1/40){for(let i=0;i<w*h;i++)B.b[i]=HOT[Math.min(63,f[i]*64|0)];B.g.putImageData(B.i,0,0)}}
+ const fl=calm?.8:.72+.18*Math.sin(flame.t*13)+.1*Math.sin(flame.t*29);
+ q.save();place(q);q.save();q.translate(-PLATE.x,-PLATE.top-PLATE.y);q.beginPath();q.rect(4,PLATE.top+1,w-8,h-PLATE.top-10);q.clip();place(q);
+ // what the heat did to the steel: soot licking upwards, then the colours steel turns, then char
+ for(let i=5;i>0;i--){q.save();q.translate(0,-i*3.2);q.globalAlpha=.17;ink(q,6-i*.5,'#06030c');q.restore()}
+ for(const[d,k,a]of[[13,F.body,.13*fl],[10,F.body,.2*fl],[7.5,'#5a34d8',.5],[5.6,'#a878ff',.45],[4.6,'#ffb45a',.55],[3.7,'#2a1420',1]]){q.globalAlpha=a;ink(q,d,k)}q.restore();
+ q.globalAlpha=1;q.save();q.translate(-PLATE.x,-PLATE.top-PLATE.y);q.drawImage(B.c,0,0);q.restore();
+ // the cut itself: a black lip, then light from inside
+ q.save();q.translate(0,1);ink(q,2.2,'#c6d2ee');q.restore();ink(q,2.4,'#05030c');ink(q,.3,F.deep);ink(q,-.7,'#3c9cff');ink(q,-1.9,'#ffffff');q.restore();
+ q.globalAlpha=.2;q.drawImage(B.c,0,-3);q.globalAlpha=1;
+ // where the blade is burning right now
+ q.save();place(q);L.forEach((s,i)=>{const e=on[i];if(e>0&&e<1){const m=1-e,a=m*m*s[0]+2*m*e*s[4]+e*e*s[2],b=m*m*s[1]+2*m*e*s[5]+e*e*s[3];star(q,a,b,15,flame.t*9,BLUE,'#ffffff');for(let j=0;j<7;j++)blade(q,a,b,a+(Math.random()-.5)*46,b+(Math.random()-.8)*34,1.4,j%2?'#ffffff':'#ffc070')}});q.restore();
+ if(!calm)for(let i=0;i<16;i++){const p=(flame.t*(.42+i%5*.09)+i*.618)%1,X=PLATE.x+((i*.381+.1)%1)*(w-PLATE.x*2)+Math.sin(p*8+i)*5,z=p<.4?2:1;q.globalAlpha=1-p;q.fillStyle=p<.25?'#ffffff':p<.6?F.pale:F.body;q.fillRect(X|0,PLATE.top+PLATE.y+16-p*(PLATE.top+PLATE.y+10)|0,z,z)}
+ // a glint runs over the steel now and then
+ const u=((flame.t+1.2)%4.2)/.55;if(!calm&&u<1&&t>1){q.globalCompositeOperation='source-atop';q.globalAlpha=.55;const X=u*(w+70)-35;pl(q,'#ffffff',X,PLATE.top,X+9,PLATE.top,X-13,h,X-22,h);pl(q,'#9cc8ff',X+14,PLATE.top,X+17,PLATE.top,X-5,h,X-8,h)}
+ q.globalAlpha=1;q.globalCompositeOperation='source-over'}
+
 /* ---- Behind the menus ---- */
 // The title and the two-player screens are two fields with a wall of fire between them.
 const blazeCv='<canvas id="blaze" aria-hidden="true"></canvas>',sideBySide=()=>!TOUCH&&innerWidth>560;

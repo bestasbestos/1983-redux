@@ -81,11 +81,13 @@ const rel=k=>G.rel[k]||0,cave=()=>CAVES[caveOf(G.floor)];
 const pw=id=>{const u=G.power||G.perk;return u&&u.id===id?POW[id].v[u.t-1]:0};
 const block=()=>G.floor-1>>2,padY=()=>H-50;
 const dmg=()=>1+G.kills+rel('core')+pw('heavy');
-const padW=()=>112*(1+rel('oak')*.12)*(1+pw('wide')/100)*(pad.hurt>0?grit(.8,.6):1);
+const padW=()=>112*grit(1.45,1)*(1+rel('oak')*.12)*(1+pw('wide')/100)*(pad.hurt>0?grit(.8,.6):1);
+// Runs lost in a row without getting far: each one makes the next a little easier, and every floor cleared takes one off.
+let mercy=clamp(+mem.get('mercy')||0,0,5);const forgive=d=>{if(G.demo||duo)return;mercy=clamp(mercy+d,0,5);mem.set('mercy',mercy)};
 // How hard each floor plays, 0 to 1, up to the last kaiju; all of it after that. A kaiju is hard enough by itself, so its floor is
 // eased. grit(a,b) goes from a to b with it.
-const TOUGH=[0,.2,.38,.2,.46,.55,.62,.3,.66,.72,.76,.4,.8,.84,.88,.5,.92,.95,.98,.65],tough=()=>duo?1:TOUGH[G.floor-1]??1,grit=(a,b)=>a+(b-a)*tough();
-const speed=()=>Math.min(800,530+G.floor*15)*grit(.76,1)*(H/860)*(1+Math.min(.3,roundT/110))*(1-pw('slow')/100);
+const TOUGH=[0,.2,.38,.2,.46,.55,.62,.3,.66,.72,.76,.4,.8,.84,.88,.5,.92,.95,.98,.65],tough=()=>duo?1:Math.max(-.4,(TOUGH[G.floor-1]??1)-mercy*.12),grit=(a,b)=>a+(b-a)*tough();
+const speed=()=>Math.min(800,530+G.floor*15)*grit(.62,1)*(H/860)*(1+Math.min(.3,roundT/110))*(1-pw('slow')/100);
 
 function makePower(r){
  const t=tierOf(G.floor),ids=UPS.filter(k=>POW[k].from<=t);
@@ -114,7 +116,7 @@ function build(next){
  if(!G.demo&&!boss&&pool.length&&plain.length&&G.got!==block()&&(locker.length?(f-1)%4===(q()*3|0)&&q()<.7:f>1))plain[r()*plain.length|0].hide={id:pool[r()*pool.length|0],mod:1};
  if(boss)bricks.push(newKaiju(f));
  layWall();total=bricks.reduce((a,b)=>a+(b.kind==='iron'?0:b.hp),0);heat=0;fever=false;cuts=[];slashes=[];whips=[];tags=[];doom=[];cutin=null;charge=3;ppu.mos=12;if(!G.demo)wipe();M.want=boss?5:c;
- pad={x:pad?pad.x:W/2,v:0,w:112,hurt:0,bob:0};
+ pad={x:pad?pad.x:W/2,v:0,w:112,hurt:0,bob:0};pad.w=padW();
  if(rel('kit')&&(next||!G.power)&&!G.demo){const had=G.power&&G.power.id;let o;do o=makePower(Math.random);while(o.id===had);G.power=lit(o)}
  arm();serve();save();theme();ui()}
 // There are only two things to do: move the paddle, and tap. So the ball launches by itself.
@@ -126,7 +128,7 @@ function record(){if(G.demo||duo)return;best={floor:Math.max(best.floor,G.floor)
 const lit=o=>({...o,left:HOLD,saves:o.id==='net'?POW.net.v[o.t-1]:0});
 function gain(o){
  if(G.demo)return;const p=POW[o.id];
- if(o.mod){G.found.push(o.id);G.got=block();stopT=.12;shout(p.n.toUpperCase(),.6);sfx.mod();say(locker.length?`${p.n} module caught`:`${p.n} module caught. Beat the kaiju to secure it.`);buzz([30,30,60])}
+ if(o.mod){G.found.push(o.id);G.got=block();stopT=.12;shout(p.n.toUpperCase(),.6);sfx.mod();say(`${p.n} module caught`);buzz([30,30,60])}
  else{G.power=lit(o);sfx.on();say(`${p.n} ${ROM[o.t]}`);buzz(15);if(duo)tags.push({s:p.n.toUpperCase(),x:pad.x,y:padY()-70,t:0})}
  ring(pad.x,padY(),110,p.c);burst(pad.x,padY(),p.c,40);save();ui()}
 function spent(){G.power=null;sfx.toss();ui()}
@@ -172,7 +174,7 @@ function knock(b,R){
  if(ox<oy){const g=b.x<hit.x+hit.w/2?-1:1;b.vx=g*Math.abs(b.vx);b.x+=g*ox}else{const g=b.y<hit.y+hit.h/2?-1:1;b.vy=g*Math.abs(b.vy);b.y+=g*oy}
  ballHit(b,hit);return true}
 function moveBall(b,dt){
- const s=Math.min(speed()*pace(b),1120*(H/860)*(1-pw('slow')/100))*(1-hush*.45),R=b.r=8+(pw('heavy')?3:0);
+ const s=Math.min(speed()*pace(b),1120*(H/860)*(1-pw('slow')/100))*(1-hush*.45),R=b.r=8+(pw('heavy')?3:0)+Math.max(0,Math.round(grit(3,0)));
  if(b.hold>0){b.hold-=dt;b.x=foe?foe.x:W/2;b.y=58;b.trail.length=0;if(b.hold<=0)smash(b);return}
  if(b.stuck){b.x=pad.x;b.y=padY()-R;if((b.wait-=dt)<=0)launch();return}
  b.idle+=dt;
@@ -267,15 +269,16 @@ function step(dt){
  if(!balls.length){
   if(G.demo){serve();return}
   G.lives--;combo=0;rally=0;heat=0;fever=false;muffle=1.3;slash(20,H-40,W-20,H-90,12,.4,0,1);ppu.mos=9;buzz([60,40,60]);sfx.lose();jolt(1);shove(tough()<1?0:1,grit(.3,.15));save();ui();
-  if(G.lives<=0)over();else{if(foe)balls=[{x:foe.x,y:58,vx:0,vy:1,hold:G.lives>1?1.2:1.75,foe:true,idle:0,trail:[]}];else serve();if(foe&&G.lives===1)foe.cd=Math.max(foe.cd,2);if(G.lives>1)say(`${G.lives} ${G.lives===1?'life':'lives'} left`)}}}
+  if(G.lives<=0)over();else{if(foe&&tough()>=.6)balls=[{x:foe.x,y:58,vx:0,vy:1,hold:G.lives>1?1.2:1.75,foe:true,idle:0,trail:[]}];else{serve();balls[0].wait=1.4;rocks=[]}if(foe&&G.lives===1)foe.cd=Math.max(foe.cd,2);if(G.lives>1)say(`${G.lives} ${G.lives===1?'life':'lives'} left`)}}}
 function launch(){if(arrive){skipArrive();return}for(const b of balls)if(b.stuck){b.stuck=false;const a=(Math.random()-.5)*.9;b.vx=Math.sin(a);b.vy=-Math.cos(a);sfx.launch();versus=null}}
 
 /* ---- Screens ---- */
 // A heading in katana swipes. show() starts them, frame() draws them until the last one has landed.
 // p: 1 for the rival's purple, 2 for one word of each.
-const big=(s,p=0,burn=0)=>`<h2>${s.split('|').map((q,i)=>{const c=word(q,34);return`<canvas class="rs" role="img" aria-label="${q}" data-s="${q}" data-p="${p>1?i&1:+p}" data-b="${burn}" width="${c.width}" height="${c.height+burn*18}" style="width:${Math.round(c.width*1.4)}px"></canvas>`}).join('')}</h2>`;
+// burn: 1 for a word underlined by burning cuts, and for the first word of the title 2, a plate with the word burnt into it.
+const big=(s,p=0,burn=0)=>`<h2>${s.split('|').map((q,i)=>{const c=word(q,34),b=burn&&!i?2:burn,[w,h]=b>1?plateSize(q):[c.width,c.height+b*18];return`<canvas class="rs${b>1?' plate':''}" role="img" aria-label="${q}" data-s="${q}" data-p="${p>1?i&1:+p}" data-b="${b}" width="${w}" height="${h}" style="width:${Math.round(c.width*1.4)}px"></canvas>`}).join('')}</h2>`;
 // The title's letters are underlined by cuts that go on burning.
-let heads=[];const headline=dt=>{for(const o of heads){o.t+=dt;const c=o.c,q=c.getContext('2d'),t=calm?9:o.t,y=34*.95;q.clearRect(0,0,c.width,c.height);if(o.b)burning(q,o.s,34,c.width/2,y,t,false,o.p);slashWord(q,o.s,34,c.width/2,y,t,o.p,o.b?2.5:1);if(o.b){burning(q,o.s,34,c.width/2,y,t,true,o.p);if(!calm)glitch(q,c,o)}}heads=heads.filter(o=>(o.b||o.t<1.2)&&!calm)};
+let heads=[];const headline=dt=>{for(const o of heads){o.t+=dt;const c=o.c,q=c.getContext('2d'),t=calm?9:o.t,y=34*.95;q.clearRect(0,0,c.width,c.height);if(o.b>1){plate(q,c,o,t,dt);continue}if(o.b)burning(q,o.s,34,c.width/2,y,t,false,o.p);slashWord(q,o.s,34,c.width/2,y,t,o.p,o.b?2.5:1);if(o.b){burning(q,o.s,34,c.width/2,y,t,true,o.p);if(!calm)glitch(q,c,o)}}heads=heads.filter(o=>(o.b||o.t<1.2)&&!calm)};
 const ignite=()=>{heads=[...$('ov').querySelectorAll('.rs')].map((c,i)=>({c,s:c.dataset.s,p:+c.dataset.p,b:+c.dataset.b,t:-.12-i*.22}))};
 function show(html,cls=''){$('ov').className=cls;$('ov').innerHTML=(cls==='title'?blazeCv:'')+`<div class="box" role="dialog" aria-modal="true">${html}</div>`;$('ov').hidden=false;ignite();const b=$('ov').querySelector('.menu button')||$('ov').querySelector('button');if(b)b.focus({preventScroll:true})}
 function wipe(){if(calm)return;const w=$('wipe');w.className='';void w.offsetWidth;w.className='run'}
@@ -308,10 +311,10 @@ function loadout(word,done,back){
 const clean=s=>({cd:Object.fromEntries(MODS.map(k=>[k,+(s.cd||{})[k]||0])),mods:mods(s.mods).slice(0,2),found:mods(s.found),rel:Object.fromEntries(Object.entries(s.rel||{}).filter(([k])=>REL[k])),power:s.power&&UPS.includes(s.power.id)&&s.power.left>0?s.power:null});
 function begin(s){wake();G={...fresh(),...(s?{...s,...clean(s)}:{mods:locker.length?worn:[]}),demo:false};mode='play';hide();build();intro()}
 function intro(){const f=G.floor,b=f%4===0;if(b)arriveStart(shipOf());else if(calm)shout('FLOOR '+f,.5);else versus={t:-.3,a:RIVALS[caveOf(f)],b:'FLOOR '+f};
- if(f===1)say(TOUCH?'Drag to move. Tap to strike.':'Move to steer. Click to strike.');else if((f-1)%4===0)say(`${cave().name}. Tier ${ROM[tierOf(f)]} power-ups.`)}
+ if(f>1&&(f-1)%4===0)say(`${cave().name}. Tier ${ROM[tierOf(f)]} power-ups.`)}
 function cleared(){
  // every floor cleared gives a heart back, up to the five a run starts with; a kaiju gives one on top
- record();const boss=G.floor%4===0;if(G.lives<5)G.lives++;if(boss)G.lives++;
+ record();const boss=G.floor%4===0;if(G.lives<5)G.lives++;if(boss)G.lives++;forgive(-1);
  if(G.floor===LAST&&!G.won){G.won=true;mode='win';sfx.relic();
   show(`${big('ALL|CLEAR')}<p class="big">${G.score.toLocaleString()} points</p><nav class="menu"><button class="go" id="deep">Go deeper</button><button class="go" id="done">Finish</button></nav>`);
   $('deep').onclick=()=>pick(true);$('done').onclick=()=>{G.found.slice().forEach(secure);mem.set('run',null);title()};return}
@@ -322,7 +325,7 @@ function pick(boss){
  show(`${big(boss?kname(kingOf(G.floor),G.floor)+'|DOWN':`FLOOR ${G.floor}|CLEAR`)}${boss?`<p class="lore">${KAIJU[kingOf(G.floor)].end}</p>`:''}<div class="cards">${c.map(k=>`<button data-k="${k}"><i>${icon(REL[k].p,'#ffffff',k==='heart')}</i><b>${REL[k].n}</b><span>${REL[k].d}</span></button>`).join('')}</div>`);
  $('ov').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;G.rel[k]=rel(k)+1;if(k==='heart')G.lives++;sfx.relic();const go=()=>{G.floor++;mode='play';hide();build(true);intro()};boss&&(locker.length||G.found.length)?loadout('Next floor',go):go()});ui()}
 function over(){
- const old=best.score;record();mode='over';mem.set('run',null);
+ const old=best.score;record();mode='over';mem.set('run',null);forgive(G.floor<4?2:1);
  show(`${big('GAME|OVER')}<p class="big">Floor ${G.floor}. ${G.score.toLocaleString()} points${G.score>old?'. New best':''}</p>${G.found.length?`<p class="big lost">Lost ${G.found.map(k=>POW[k].n).join(', ')}</p>`:''}<nav class="menu"><button class="go" id="again">Again</button><button class="go" id="home">Title</button></nav>`);$('home').onclick=title;$('again').onclick=setOut}
 const held=()=>{const m=mixOf(G.mods),c=(k,t)=>`<li style="background:${POW[k].c}">${POW[k].n}${t}</li>`,l=[...G.mods.map(k=>c(k,'')),...(m?[`<li style="background:linear-gradient(100deg,${POW[m.a].c} 50%,${POW[m.b].c} 50%)">${m.n}${G.mixed?', used':''}</li>`]:[]),...G.found.map(k=>c(k,', not secured')),...(G.power?[c(G.power.id,' '+ROM[G.power.t])]:[]),...Object.keys(G.rel).map(k=>`<li>${REL[k].n}${G.rel[k]>1?' ×'+G.rel[k]:''}</li>`)];return l.length?`<ul class="chips">${l.join('')}</ul>`:''};
 function pause(){
@@ -338,7 +341,7 @@ function ui(){
  $('relics').innerHTML=Object.keys(G.rel).length?'<h3>Relics</h3>'+Object.keys(G.rel).map(k=>REL[k].n+(G.rel[k]>1?' ×'+G.rel[k]:'')).join(', '):'';
  const u=G.power;
  $('pow').innerHTML=u?`<div class="slot on t" style="--c:${POW[u.id].c}">${icon(POW[u.id].p)}<b>${POW[u.id].n} ${u.id==='net'?'×'+u.saves:ROM[u.t]}</b><i id="left"></i></div>`:'<div class="slot"></div>';$('pow').insertAdjacentHTML('beforeend',mixButton());
- $('mods').innerHTML=[0,1].map(i=>{const k=G.mods[i];return k?`<button class="slot on ab" data-a="${i}" tabindex="-1" style="--c:${POW[k].c}">${icon(POW[k].p)}<b>${POW[k].n}</b>${POW[k].cd?`<kbd>${'QE'[i]}</kbd>`:''}<i></i></button>`:'<div class="slot"></div>'}).join('')+G.found.map(k=>`<div class="slot held" style="--c:${POW[k].c}" role="img" aria-label="${POW[k].n}, not secured">${icon(POW[k].p,POW[k].c)}${icon('M8 9V7a4 4 0 0 1 8 0V9M5 13H19M5 16H19M5 19H19','#ffffff')}</div>`).join('');
+ $('mods').innerHTML=[0,1].map(i=>{const k=G.mods[i];return k?`<button class="slot on ab" data-a="${i}" tabindex="-1" style="--c:${POW[k].c}">${icon(POW[k].p)}<b>${POW[k].n}</b><i></i></button>`:'<div class="slot"></div>'}).join('')+G.found.map(k=>`<div class="slot held" style="--c:${POW[k].c}" role="img" aria-label="${POW[k].n}, not secured">${icon(POW[k].p,POW[k].c)}${icon('M8 9V7a4 4 0 0 1 8 0V9M5 13H19M5 16H19M5 19H19','#ffffff')}</div>`).join('');
  shown='';clock()}
 // Countdowns, refreshed ten times a second: what is left of the power-up, and how far each weapon has recharged.
 let shown='';function clock(){
@@ -367,25 +370,27 @@ const at=e=>{const r=cv.getBoundingClientRect();return(e.clientX-r.left)/r.width
 // One pointer steers. It can start anywhere, even on the tray, so a thumb can rest below the paddle.
 // A weapon button fires at once from a second finger or a mouse, and on release if the steering thumb taps it.
 const ptr=new Map;let lead=null;
+// A thumb slips a little and lingers a little: that is still a tap. far: how far it ever got from where it came down.
+const tapped=p=>{const t=performance.now()-p.at;return t<240&&p.far<26||t<420&&p.far<14};
 const slide=v=>{pad.x=clamp(v,WALL+pad.w/2,W-WALL-pad.w/2)};
 $('app').addEventListener('pointerdown',e=>{
  if(mode!=='play'||e.target.closest('#btns,[data-p]')||e.button>0)return;if(duo){duoDown(e);return}
- const b=e.target.closest('[data-a]'),p={x:e.clientX,x0:e.clientX,y0:e.clientY,at:performance.now(),mouse:e.pointerType==='mouse',arm:b?+b.dataset.a:-1};
+ const b=e.target.closest('[data-a]'),p={x:e.clientX,x0:e.clientX,y0:e.clientY,at:performance.now(),mouse:e.pointerType==='mouse',arm:b?+b.dataset.a:-1,far:0};
  e.preventDefault();if(b&&(p.mouse||lead!==null)){fire(p.arm);return}ptr.set(e.pointerId,p);
  if(p.mouse){if($('stage').contains(e.target))act();return}
  try{$('app').setPointerCapture(e.pointerId)}catch{}
  if(lead===null)lead=e.pointerId});
 addEventListener('pointermove',e=>{
  if(mode!=='play')return;if(duo){duoMove(e);return}const p=ptr.get(e.pointerId);
- if(p&&Math.hypot(e.clientX-p.x0,e.clientY-p.y0)>12)p.moved=true;
+ if(p)p.far=Math.max(p.far,Math.hypot(e.clientX-p.x0,e.clientY-p.y0));
  if(e.pointerType==='mouse'){if(!e.target.closest||!e.target.closest('#tray,#hud'))slide(at(e))}
  else if(p&&lead===e.pointerId){slide(pad.x+(e.clientX-p.x)/cv.clientWidth*W*1.3);p.x=e.clientX}});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{
  if(duo){duoUp(e,n==='pointerup'&&mode==='play');return}
  const p=ptr.get(e.pointerId),was=lead===e.pointerId;ptr.delete(e.pointerId);if(was)lead=null;
  if(!p||n!=='pointerup'||mode!=='play')return;
- if(p.arm>=0&&!p.moved){fire(p.arm);return}
- if(!p.mouse&&!p.moved&&performance.now()-p.at<260)act()});
+ if(p.arm>=0&&p.far<26){fire(p.arm);return}
+ if(!p.mouse&&tapped(p))act()});
 // A tap strikes. While a kaiju makes its entrance, it cuts that short.
 const act=()=>arrive?skipArrive():strike();
 const norm=k=>k.length===1?k.toLowerCase():k;

@@ -18,7 +18,7 @@ function layWall(){
  const l=bricks.filter(b=>b.kind!=='boss'),boss=!!shipOf(),r=rngOf((G.seed|0)+G.floor*271);bolts=[];
  if(!duo)for(const b of l)if(canHold(b)&&r()<(boss?grit(.35,.65):Math.min(.28,(G.floor-1)*.025)))b.side=1;
  const top=Math.min(...l.map(b=>b.y)),bot=Math.max(...l.map(b=>b.y+b.h));
- turf={y:0,v:0,kick:0,back:0,bal:0,near:0,far:0,q:0,g:3,said:0,n:Math.max(6,l.filter(canHold).length),up:Math.max(40,top-topLine()),dn:Math.max(80,lowLine()-bot),t:[2.2,2.8],crushed:[0,0]}}
+ turf={y:0,v:0,kick:0,back:0,bal:0,near:0,far:0,q:0,g:3,n:Math.max(6,l.filter(canHold).length),up:Math.max(40,top-topLine()),dn:Math.max(80,lowLine()-bot),t:[2.2,2.8],crushed:[0,0]}}
 
 /* ---- Taking bricks ---- */
 function take(b,s){
@@ -26,7 +26,6 @@ function take(b,s){
  b.side=s;b.took=time;b.aim=0;b.flash=Math.max(b.flash,.14);chips(b.x+b.w/2,b.y+b.h/2,TONE[s].pale,4,120);
  if(b.kind==='turret'){b.cd=Math.min(b.cd,1.2);ring(b.x+b.w/2,b.y+b.h/2,90,TONE[s].body)}
  if(Math.abs(time-tookAt)>.05){tookAt=time;sfx.take(s===seat())}
- if(!duo&&!G.demo&&s===0&&G.floor===1&&turf&&!turf.said){turf.said=1;say('Blue bricks fight for you')}
  return true}
 // The rival's ball goes straight through the wall and takes what it touches, up to a point.
 function paint(b,R){if((b.pn|0)>=Math.min(G.floor,G.floor<9?3:4))return;for(const o of bricks)if(canHold(o)&&o.side!==1&&gap(o,b.x,b.y)<R+4){take(o,1);b.pn=(b.pn|0)+1}}
@@ -85,8 +84,7 @@ function wallStep(dt){
  if(k<0&&top+k<hi+26||k>0&&bot+k>lo-40)k=T.kick=0;
  slide1(bricks.filter(b=>b.kind!=='boss'),T.v*dt+k);top+=T.v*dt+k;bot+=T.v*dt+k;
  T.near=clamp(1-(lo-bot)/150,0,1);T.far=clamp(1-(top-hi)/(duo?150:60),0,1);
- if(T.near>.25&&T.v>0||duo&&T.far>.25&&T.v<0){if((T.q-=dt)<=0){T.q=.62-.34*Math.max(T.near,duo?T.far:0);sfx.grind(Math.max(T.near,duo?T.far:0));shake=Math.max(shake,.05+.08*T.near)}
-  if(!duo&&!G.demo&&T.said<2&&T.near>.3){T.said=2;say('Hit the wall to push it back')}}
+ if(T.near>.25&&T.v>0||duo&&T.far>.25&&T.v<0){if((T.q-=dt)<=0){T.q=.62-.34*Math.max(T.near,duo?T.far:0);sfx.grind(Math.max(T.near,duo?T.far:0));shake=Math.max(shake,.05+.08*T.near)}}
  if(top<=hi)crush(0,l,top);else if(bot>=lo)crush(1,l,bot)}
 // by: whose push it was. The bricks at the front shatter, the rest let go of their sides, and the wall springs back.
 function crush(by,l,edge){

@@ -106,7 +106,7 @@ function duoKo(i){
 
 /* ---- Trays: one for each player, theirs turned to face them ---- */
 function duoUi(){
- for(const S of duo.s)$('d'+S.i).innerHTML=`<button class="sq" data-p aria-label="Pause">${icon('M8 5V19M16 5V19','#ffffff')}</button>`+S.mods.map((k,j)=>`<button class="slot on ab" data-d="${S.i}${j}" tabindex="-1" style="--c:${POW[k].c}">${icon(POW[k].p)}<b>${POW[k].n}</b>${POW[k].cd?`<kbd>${['NM','QE'][S.i][j]}</kbd>`:''}<i></i></button>`).join('')+mixButton(S);
+ for(const S of duo.s)$('d'+S.i).innerHTML=`<button class="sq" data-p aria-label="Pause">${icon('M8 5V19M16 5V19','#ffffff')}</button>`+S.mods.map((k,j)=>`<button class="slot on ab" data-d="${S.i}${j}" tabindex="-1" style="--c:${POW[k].c}">${icon(POW[k].p)}<b>${POW[k].n}</b><i></i></button>`).join('')+mixButton(S);
  shown=''}
 function duoClock(){
  const used=S=>S.i===duo.turned?G.mixed:S.mixed,q=duo.s.map(S=>[S.mods.map(k=>Math.ceil((S.cd[k]||0)*10)),used(S)]).join();if(q===shown)return;shown=q;
@@ -120,16 +120,16 @@ function duoDown(e){
  const t=e.target.closest('[data-d]'),tray=e.target.closest('.dt'),r=cv.getBoundingClientRect(),mouse=e.pointerType==='mouse',s=tray?+tray.id[1]:mouse?0:+(e.clientY<r.top+r.height/2);
  e.preventDefault();const arm=t?+t.dataset.d[1]:-1;if(arm>=0&&(mouse||duo.lead[s]!==null)){as(s,()=>fire(arm));return}
  if(mouse){if($('stage').contains(e.target))duoTap(0);return}
- ptr.set(e.pointerId,{s,arm,x:e.clientX,x0:e.clientX,y0:e.clientY,at:performance.now()});try{$('app').setPointerCapture(e.pointerId)}catch{}
+ ptr.set(e.pointerId,{s,arm,x:e.clientX,x0:e.clientX,y0:e.clientY,at:performance.now(),far:0});try{$('app').setPointerCapture(e.pointerId)}catch{}
  if(duo.lead[s]===null)duo.lead[s]=e.pointerId}
 function duoMove(e){
  if(e.pointerType==='mouse'){if(!e.target.closest||!e.target.closest('.dt'))slide(at(e));return}
- const p=ptr.get(e.pointerId);if(!p)return;if(Math.hypot(e.clientX-p.x0,e.clientY-p.y0)>12)p.moved=true;
+ const p=ptr.get(e.pointerId);if(!p)return;p.far=Math.max(p.far,Math.hypot(e.clientX-p.x0,e.clientY-p.y0));
  if(duo.lead[p.s]===e.pointerId){const S=duo.s[p.s],o=S.pad;o.x=clamp(o.x+(p.s?-1:1)*(S.hack>0?-1:1)*(S.ice>0?.3:1)*(e.clientX-p.x)/cv.clientWidth*W*1.3,WALL+o.w/2,W-WALL-o.w/2);p.x=e.clientX}}
 function duoUp(e,ok){
  const p=ptr.get(e.pointerId);if(!p)return;const led=duo.lead[p.s]===e.pointerId;ptr.delete(e.pointerId);if(led)duo.lead[p.s]=null;if(!ok)return;
- if(p.arm>=0){if(!p.moved)as(p.s,()=>fire(p.arm));return}
- if(!p.moved&&performance.now()-p.at<260)duoTap(p.s)}
+ if(p.arm>=0){if(p.far<26)as(p.s,()=>fire(p.arm));return}
+ if(tapped(p))duoTap(p.s)}
 function duoKey(k,e){
  if(k===' ')e.preventDefault();if(e.repeat)return;
  if(k==='ArrowUp'||k===' ')duoTap(0);else if(k==='w')duoTap(1);else{const j={n:[0,0],m:[0,1],b:[0,2],q:[1,0],e:[1,1],r:[1,2]}[k];if(j)as(j[0],()=>fire(j[1]))}}
@@ -141,7 +141,7 @@ function halves(f){
 function duoPick(){
  wake();if(duo)duoEnd();mode='kit';const old=mem.get('duo'),ready=[false,false];
  picks=[{m:['beam','grape'],u:'wide'},{m:['sun','nano'],u:'seek'}].map((d,i)=>{const o=(Array.isArray(old)&&old[i])||d,m=mods(o.m).slice(0,2);return{m:m.length?m:d.m,u:UPS.includes(o.u)?o.u:d.u}});
- halves(i=>`<div class="top">${big('LOADOUT',i)}<button class="sq" data-x aria-label="Back">${icon('M5 5L19 19M19 5L5 19','#ffffff')}</button><button class="go" data-r aria-pressed="false">Ready</button></div><p class="mixn" data-m></p><div class="ups ten" data-k></div><div class="ups" data-u></div>${TOUCH?'':`<p class="keys">${(i?['A','D','W','Q','E','R']:['←','→','↑','N','M','B']).map(k=>`<kbd>${k}</kbd>`).join('')}</p>`}`);
+ halves(i=>`<div class="top">${big('LOADOUT',i)}<button class="sq" data-x aria-label="Back">${icon('M5 5L19 19M19 5L5 19','#ffffff')}</button><button class="go" data-r aria-pressed="false">Ready</button></div><p class="mixn" data-m></p><div class="ups ten" data-k></div><div class="ups" data-u></div>`);
  const draw2=i=>{const h=document.querySelector(`.h${i}`),p=picks[i],card=(k,on)=>`<button data-c="${k}" class="${on?'on':''}" aria-pressed="${on}" style="--c:${POW[k].c}">${icon(POW[k].p,on?INK:POW[k].c)}<b>${POW[k].n}</b></button>`;
   h.querySelector('[data-k]').innerHTML=MODS.map(k=>card(k,p.m.includes(k))).join('');h.querySelector('[data-u]').innerHTML=UPS.map(k=>card(k,p.u===k)).join('');
   {const m=mixOf(p.m),e=h.querySelector('[data-m]');e.textContent=m?'Combo: '+m.n:'Two weapons make a combo';e.className=m?'mixn set':'mixn';e.style.cssText=m?`--c:${POW[m.a].c};--c2:${POW[m.b].c}`:''}const r=h.querySelector('[data-r]');r.classList.toggle('set',ready[i]);r.setAttribute('aria-pressed',ready[i])};

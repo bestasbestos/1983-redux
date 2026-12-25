@@ -69,10 +69,10 @@ for(const k of['drake','saw','volt','twin'])FIRE[k]=()=>{send(k,null);buzz([20,3
 // The two worn weapons slam together: play stops for a moment, the name is cut in, and out it comes.
 function fuse(){
  const m=mixOf(G.mods),s=shipOf(),u=G.power||G.perk;if(!m||mode!=='play'||clearT||cutin||arrive||duo&&duo.wait>0)return;
- if(G.mixed||s&&s.away){sfx.no();if(G.mixed)say('Your combo is back when the next kaiju falls');return}
+ if(G.mixed||s&&s.away){sfx.no();return}
  G.mixed=true;versus=null;cutin={t:0,mix:m,s:duo?duo.turned:0,u:u&&u.id};sfx.mix();buzz([30,30,30,30,260]);jolt2=.5;send(m.a,m.b,u&&u.id);save();ui();if(duo)duoUi()}
 // The button, its two colours the two weapons'. S: a seat in a two-player match.
-const mixButton=S=>{const m=mixOf(S?S.mods:G.mods);if(!m)return'';const a=POW[m.a],b=POW[m.b];return`<button class="${S?'sq ':'slot on '}ab mix" ${S?`data-d="${S.i}2"`:'data-a="2"'} tabindex="-1" aria-label="${m.n}" style="--c:${a.c};--c2:${b.c}">${icon(a.p)}${icon(b.p)}${S?'':`<b>${m.n}</b><kbd>R</kbd>`}</button>`};
+const mixButton=S=>{const m=mixOf(S?S.mods:G.mods);if(!m)return'';const a=POW[m.a],b=POW[m.b];return`<button class="${S?'sq ':'slot on '}ab mix" ${S?`data-d="${S.i}2"`:'data-a="2"'} tabindex="-1" aria-label="${m.n}" style="--c:${a.c};--c2:${b.c}">${icon(a.p)}${icon(b.p)}${S?'':`<b>${m.n}</b>`}</button>`};
 // Whatever small power-up is in effect gets fused in as well.
 const CHARM={wide:'GIANT',net:'GUARDIAN',slow:'FROZEN',heavy:'HEAVY',seek:'HUNTING'};
 function charm(C,u){
