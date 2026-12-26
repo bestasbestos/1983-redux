@@ -43,7 +43,7 @@ const REL={
  oak:{n:'Long reach',d:'Your paddle is 12% longer for the whole run.',max:4,p:POW.wide.p},
  core:{n:'Steel core',d:'Balls hit for 1 extra damage for the whole run.',max:4,p:POW.heavy.p},
  nose:{n:'Night sight',d:'Bricks hiding something are marked.',max:1,p:'M2 12C7 5 17 5 22 12C17 19 7 19 2 12ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'},
- vein:{n:'Black market',d:'One more brick per floor hides a power-up.',max:3,p:'M12 3L20 9L12 21L4 9ZM4 9H20M9 9L12 21L15 9'},
+ vein:{n:'Black market',d:'One more hidden power-up on floors without a kaiju.',max:3,p:'M12 3L20 9L12 21L4 9ZM4 9H20M9 9L12 21L15 9'},
  luck:{n:'Lucky charm',d:'Power-ups are 25% more likely to be a tier higher.',max:3,p:'M12 3L15 9L21 10L16.500 14L18 21L12 17.500L6 21L7.500 14L3 10L9 9Z'},
  fuse:{n:'Short fuse',d:'Broken bricks have 8% more chance to explode.',max:3,p:'M4 15a6 6 0 1 0 12 0a6 6 0 1 0-12 0M14 10L17 7C18 4 20 6 21 3'},
  hat:{n:'Shadow cloak',d:'Enemy shots no longer damage your paddle.',max:1,p:'M12 3L6 9L3 21H21L18 9ZM12 11V21'},
@@ -109,11 +109,12 @@ function build(next){
   else if(c>0&&roll<.09&&y%2&&x%2)kind='iron',hp=1;
   else if(f>1&&roll>.955-c*.012)kind='turret';
   for(const X of[x,COLS-1-x])bricks.push({x:X0+X*PX,y:top+y*PY,w:BW,h:BH,hp,max:hp,kind,flash:0,cd:3+r()*6,s:r(),row:y,low:y>=rows/2,col:X})}
- const plain=bricks.filter(b=>b.kind==='brick'||b.kind==='turret'),n=2+(f>8)+rel('vein'),used=new Set;
+ // The first kaiju's wall hides one power-up, the second's two, and so on.
+ const plain=bricks.filter(b=>b.kind==='brick'||b.kind==='turret'),n=boss?f/4:2+(f>8)+rel('vein'),used=new Set;
  for(let i=0;i<n&&plain.length;i++){const b=plain.splice(r()*plain.length|0,1)[0];let o;for(let j=0;j<8;j++){o=makePower(r);if(!used.has(o.id))break}used.add(o.id);b.hide=o}
- // At most one module per world, on one of the three floors before its ship. With none secured yet, it keeps turning up until caught.
- const pool=MODS.filter(k=>POW[k].from<=tierOf(f)&&!locker.includes(k)&&!G.found.includes(k)),q=rngOf(G.seed+block()*31337);
- if(!G.demo&&!boss&&pool.length&&plain.length&&G.got!==block()&&(locker.length?(f-1)%4===(q()*3|0)&&q()<.7:f>1))plain[r()*plain.length|0].hide={id:pool[r()*pool.length|0],mod:1};
+ // Modules are special: nothing but a kaiju's wall ever holds one, and only four times in ten.
+ const open=MODS.filter(k=>!locker.includes(k)&&!G.found.includes(k)),near=open.filter(k=>POW[k].from<=tierOf(f)),pool=near.length?near:open;
+ if(boss&&!G.demo&&pool.length&&plain.length&&G.got!==block()&&rngOf(G.seed+f*31337)()<.4)plain[r()*plain.length|0].hide={id:pool[r()*pool.length|0],mod:1};
  if(boss)bricks.push(newKaiju(f));
  layWall();total=bricks.reduce((a,b)=>a+(b.kind==='iron'?0:b.hp),0);heat=0;fever=false;cuts=[];slashes=[];whips=[];tags=[];doom=[];cutin=null;charge=3;ppu.mos=12;if(!G.demo)wipe();M.want=boss?5:c;
  pad={x:pad?pad.x:W/2,v:0,w:112,hurt:0,bob:0};pad.w=padW();
@@ -158,7 +159,7 @@ function hurt(b,d,soft){
  $('score').textContent=G.score.toLocaleString()}
 function gap(b,x,y){return Math.hypot(x-clamp(x,b.x,b.x+b.w),y-clamp(y,b.y,b.y+b.h))}
 function ballHit(b,br){
- const crit=b.crit&&br.kind!=='iron',d=dmg()*(crit?3:1),x=b.x,y=b.y;b.idle=0;if(br.kind==='boss'){if(time-(b.bt||-9)<.12)return;b.bt=time}if(crit){b.crit=false;const a=Math.random()*3;slash(x-Math.cos(a)*80,y-Math.sin(a)*80,x+Math.cos(a)*80,y+Math.sin(a)*80,8,.26);tags.push({s:'CRITICAL',x,y:y+34,t:0});stopT=.05;shake=Math.max(shake,.16);sfx.crit()}hurt(br,armour(br,crit?d:tame(br,d)))}
+ const crit=b.crit&&br.kind!=='iron',d=dmg()*(1+(crit?2:0)+(b.hot?1:0)),x=b.x,y=b.y;b.idle=0;if(b.hot)singe(b);if(br.kind==='boss'){if(time-(b.bt||-9)<.12)return;b.bt=time}if(crit){b.crit=false;const a=Math.random()*3;slash(x-Math.cos(a)*80,y-Math.sin(a)*80,x+Math.cos(a)*80,y+Math.sin(a)*80,8,.26);tags.push({s:'CRITICAL',x,y:y+34,t:0});stopT=.05;shake=Math.max(shake,.16);sfx.crit()}hurt(br,armour(br,crit||b.hot?d:tame(br,d)))}
 
 /* ---- Step ---- */
 // Turn a ball towards the nearest of a list of bricks, by at most `most` radians.
@@ -174,7 +175,7 @@ function knock(b,R){
  if(ox<oy){const g=b.x<hit.x+hit.w/2?-1:1;b.vx=g*Math.abs(b.vx);b.x+=g*ox}else{const g=b.y<hit.y+hit.h/2?-1:1;b.vy=g*Math.abs(b.vy);b.y+=g*oy}
  ballHit(b,hit);return true}
 function moveBall(b,dt){
- const s=Math.min(speed()*pace(b),1120*(H/860)*(1-pw('slow')/100))*(1-hush*.45),R=b.r=8+(pw('heavy')?3:0)+Math.max(0,Math.round(grit(3,0)));
+ burnOn(b,dt);const s=Math.min(speed()*pace(b),(b.hot?1260:1120)*(H/860)*(1-pw('slow')/100))*(1-hush*.45),R=b.r=8+(pw('heavy')?3:0)+Math.max(0,Math.round(grit(3,0)));
  if(b.hold>0){b.hold-=dt;b.x=foe?foe.x:W/2;b.y=58;b.trail.length=0;if(b.hold<=0)smash(b);return}
  if(b.stuck){b.x=pad.x;b.y=padY()-R;if((b.wait-=dt)<=0)launch();return}
  b.idle+=dt;
@@ -192,7 +193,7 @@ function moveBall(b,dt){
   if(b.foe)paint(b,R);else if(knock(b,R))bump=true;
   const py=padY();
   if(b.vy>0&&b.y+R>=py&&b.y<py+12&&Math.abs(b.x-pad.x)<pad.w/2+R*.7){
-   const a=clamp((b.x-pad.x)/(pad.w/2),-1,1)*1.08;b.vx=Math.sin(a);b.vy=-Math.cos(a);b.y=py-R;pad.bob=.15;combo=0;if(Math.abs(b.x-pad.x)<pad.w*.12){b.crit=true;ring(b.x,py,60,'#ffffff');sfx.edge()}sfx.plank();sparks(b.x,py,'#ffffff',3);
+   const a=clamp((b.x-pad.x)/(pad.w/2),-1,1)*1.08;b.vx=Math.sin(a);b.vy=-Math.cos(a);b.y=py-R;pad.bob=.15;combo=0;if(Math.abs(b.x-pad.x)<pad.w*.12){b.crit=true;ring(b.x,py,60,'#ffffff');sfx.edge()}sfx.plank();sparks(b.x,py,'#ffffff',3);kindle(b,pad,py);
    if(b.foe){b.foe=false;b.crit=true;rally++;G.score+=25;tags.push({s:'COUNTER',x:b.x,y:py-44,t:0});ring(b.x,py,80,LILA);shove(0,.07)}}
   if(b.y>H-12-R&&b.vy>0){
    const net=G.power&&G.power.id==='net'?G.power:null;
@@ -200,7 +201,7 @@ function moveBall(b,dt){
    else if(rel('wind')&&!windUsed){windUsed=true;b.foe=false;b.vy=-Math.abs(b.vy);say('Second wind saved your ball');sfx.net()}
    else if(b.y>H+20){b.dead=true;break}}
   if(bump){if(Math.abs(b.vy)<.22)b.vy=(b.vy<0?-1:1)*.22;if(b.idle>6){b.idle=3;const a=Math.atan2(b.vy,b.vx)+(Math.random()-.5)*.7;b.vx=Math.cos(a);b.vy=Math.sin(a)}}}
- if(!calm){b.trail.push(b.x,b.y);if(b.trail.length>20)b.trail.splice(0,2)}}
+ tailOf(b)}
 /* ---- Blades ---- */
 function slash(a,b,c,d,w=6,m=.22,delay=0,p=0){if(slashes.length<50)slashes.push({a,b,c,d,w,m,p,t:-delay})}
 // Shuriken fly from the paddle: they knock back a falling ball, send enemy shots home and carve the nearest bricks.
@@ -239,9 +240,10 @@ function step(dt){
  fx(dt);pad.hurt=Math.max(0,pad.hurt-dt);pad.bob=Math.max(0,pad.bob-dt);
  pad.w+=(padW()-pad.w)*Math.min(1,dt*12);
  const ox=pad.x;
+ if(prize)parade(dt);
  if(G.demo){const t=balls.reduce((a,b)=>b.y>a.y?b:a,balls[0]);if(t){if(t.stuck)launch();pad.x+=clamp(t.x+Math.sin(time*3)*30-pad.x,-600*dt,600*dt)}}
  const k=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);pad.kv=k?clamp((pad.kv||0)+k*3600*dt,-780,780):0;if(k&&pad.kv*k<0)pad.kv=0;pad.x+=pad.kv*dt;
- pad.x=clamp(pad.x,WALL+pad.w/2,W-WALL-pad.w/2);pad.v=pad.x-ox;
+ pad.x=clamp(pad.x,WALL+pad.w/2,W-WALL-pad.w/2);pad.v=pad.x-ox;gust(dt);
  whipStep(dt);
  for(const o of doom)if((o.t-=dt)<=0&&o.b.hp>0){const b=o.b,x=b.x+b.w/2,y=b.y+b.h/2;slash(x-70,y+34,x+70,y-34,5,.2);hurt(b,dmg())}doom=doom.filter(o=>o.t>0);charge=Math.min(3,charge+dt*.1);
  if(fever&&!clearT&&(autoT-=dt)<=0){autoT=.7;strike(true)}
@@ -288,45 +290,52 @@ function titleMenu(){
  const s=mem.get('run');
  show(`${big('1983:|REDUX',2,1)}<nav class="menu">${s?`<button class="go" id="cont">Continue <small>Floor ${+s.floor}</small></button>`:''}<button class="go" id="new">New run</button><button class="go" id="two">2 players</button></nav>${best.floor?`<p class="big">Best ${best.score.toLocaleString()}</p>`:''}${window.claude?'<claude-share class="shr"></claude-share>':''}`,'title');
  $('new').onclick=setOut;$('two').onclick=duoPick;if(s)$('cont').onclick=()=>begin(s)}
-// The loadout screen: secure what the last ship gave up, then wear up to two modules.
-let kitDraw=()=>{};
-function setOut(){wake();if(locker.length){G.mods=worn;loadout('Start run',()=>begin(null),title)}else begin(null)}
+// The loadout screen: secure what the last kaiju's wall gave up, then wear up to two modules.
+// spoils: modules just won and not yet picked up on that screen.
+let spoils=[],kitDraw=()=>{};
+function setOut(){wake();spoils=[];if(locker.length){G.mods=worn;loadout('Start run',()=>begin(null),title)}else begin(null)}
 function loadout(word,done,back){
  mode='kit';worn=mods(G.mods).filter(k=>locker.includes(k)).slice(0,2);
  show(`<div class="top">${big('LOADOUT')}<p class="big" id="worn" aria-live="polite"></p></div><p class="mixn" id="mixn"></p><div class="kit" id="kit"></div><nav class="menu"><button class="go" id="off">${word}</button>${back?'<button class="go" id="back">Back</button>':''}</nav>`);
  kitDraw=()=>{const at=document.activeElement&&document.activeElement.dataset.k;
   $('worn').textContent=worn.length+'/2';{const m=mixOf(worn);$('mixn').textContent=m?'Combo: '+m.n:'Two weapons make a combo';$('mixn').style.cssText=m?`--c:${POW[m.a].c};--c2:${POW[m.b].c}`:'';$('mixn').className=m?'mixn set':'mixn'}
-  $('kit').innerHTML=MODS.map(k=>{const p=POW[k],on=worn.includes(k),nu=G.found.includes(k);
+  $('kit').innerHTML=MODS.map(k=>{const p=POW[k],on=worn.includes(k),nu=spoils.includes(k);
    return nu||locker.includes(k)?`<button data-k="${k}" class="${nu?'nu':on?'on':''}" style="--c:${p.c}"${nu?'':` aria-pressed="${on}"`}>${icon(p.p,on||nu?INK:p.c)}<span><b>${p.n}</b>${nu?'<em>Secure</em>':p.s}</span></button>`:'<div aria-label="Not found yet">?</div>'}).join('');
   if(at){const b=$('kit').querySelector(`[data-k="${at}"]`);if(b)b.focus({preventScroll:true})}};
  kitDraw();
- $('kit').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,nu=G.found.includes(k);
-  if(nu)secure(k);
+ $('kit').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,nu=spoils.includes(k);
+  if(nu)spoils=spoils.filter(o=>o!==k);
   if(worn.includes(k)){worn=worn.filter(o=>o!==k);sfx.toss()}
   else if(worn.length<2){worn.push(k);nu?sfx.mod():sfx.on()}
   else if(nu)sfx.mod();
   else{sfx.no();const c=$('kit').classList;c.remove('full');void $('kit').offsetWidth;c.add('full');return}
   buzz(15);kitDraw();if(nu)$('kit').querySelector(`[data-k="${k}"]`).classList.add('hit')};
- $('off').onclick=()=>{G.found.slice().forEach(secure);mem.set('worn',worn);G.mods=worn;done()};if(back)$('back').onclick=back;ui()}
+ $('off').onclick=()=>{spoils=[];mem.set('worn',worn);G.mods=worn;done()};if(back)$('back').onclick=back;ui()}
 const clean=s=>({cd:Object.fromEntries(MODS.map(k=>[k,+(s.cd||{})[k]||0])),mods:mods(s.mods).slice(0,2),found:mods(s.found),rel:Object.fromEntries(Object.entries(s.rel||{}).filter(([k])=>REL[k])),power:s.power&&UPS.includes(s.power.id)&&s.power.left>0?s.power:null});
 function begin(s){wake();G={...fresh(),...(s?{...s,...clean(s)}:{mods:locker.length?worn:[]}),demo:false};mode='play';hide();build();intro()}
 function intro(){const f=G.floor,b=f%4===0;if(b)arriveStart(shipOf());else if(calm)shout('FLOOR '+f,.5);else versus={t:-.3,a:RIVALS[caveOf(f)],b:'FLOOR '+f};
  if(f>1&&(f-1)%4===0)say(`${cave().name}. Tier ${ROM[tierOf(f)]} power-ups.`)}
 function cleared(){
  // every floor cleared gives a heart back, up to the five a run starts with; a kaiju gives one on top
- record();const boss=G.floor%4===0;if(G.lives<5)G.lives++;if(boss)G.lives++;forgive(-1);
+ // A kaiju down: what its wall gave up is safe from here on, and gets shown off.
+ record();const boss=G.floor%4===0;spoils=boss?G.found.slice():[];if(spoils.length){spoils.forEach(secure);save()}
+ if(G.lives<5)G.lives++;if(boss)G.lives++;forgive(-1);
+ if(spoils.length)trophy(spoils.slice(),()=>reward(boss));else reward(boss)}
+function reward(boss){
  if(G.floor===LAST&&!G.won){G.won=true;mode='win';sfx.relic();
   show(`${big('ALL|CLEAR')}<p class="big">${G.score.toLocaleString()} points</p><nav class="menu"><button class="go" id="deep">Go deeper</button><button class="go" id="done">Finish</button></nav>`);
-  $('deep').onclick=()=>pick(true);$('done').onclick=()=>{G.found.slice().forEach(secure);mem.set('run',null);title()};return}
+  $('deep').onclick=()=>pick(true);$('done').onclick=()=>{mem.set('run',null);title()};return}
  pick(boss)}
 function pick(boss){
  mode='pick';const r=rngOf(G.seed+G.floor*104729),pool=Object.keys(REL).filter(k=>rel(k)<REL[k].max),c=[];while(c.length<3&&pool.length)c.push(pool.splice(r()*pool.length|0,1)[0]);
  const next=G.floor+1;
  show(`${big(boss?kname(kingOf(G.floor),G.floor)+'|DOWN':`FLOOR ${G.floor}|CLEAR`)}${boss?`<p class="lore">${KAIJU[kingOf(G.floor)].end}</p>`:''}<div class="cards">${c.map(k=>`<button data-k="${k}"><i>${icon(REL[k].p,'#ffffff',k==='heart')}</i><b>${REL[k].n}</b><span>${REL[k].d}</span></button>`).join('')}</div>`);
- $('ov').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;G.rel[k]=rel(k)+1;if(k==='heart')G.lives++;sfx.relic();const go=()=>{G.floor++;mode='play';hide();build(true);intro()};boss&&(locker.length||G.found.length)?loadout('Next floor',go):go()});ui()}
+ $('ov').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;G.rel[k]=rel(k)+1;if(k==='heart')G.lives++;sfx.relic();const go=()=>{G.floor++;mode='play';hide();build(true);intro()};boss&&locker.length?loadout('Next floor',go):go()});ui()}
 function over(){
  const old=best.score;record();mode='over';mem.set('run',null);forgive(G.floor<4?2:1);
- show(`${big('GAME|OVER')}<p class="big">Floor ${G.floor}. ${G.score.toLocaleString()} points${G.score>old?'. New best':''}</p>${G.found.length?`<p class="big lost">Lost ${G.found.map(k=>POW[k].n).join(', ')}</p>`:''}<nav class="menu"><button class="go" id="again">Again</button><button class="go" id="home">Title</button></nav>`);$('home').onclick=title;$('again').onclick=setOut}
+ show(`${big('GAME|OVER')}<p class="big">Floor ${G.floor}. ${G.score.toLocaleString()} points${G.score>old?'. New best':''}</p>${G.found.length?`<p class="big lost">Lost ${G.found.map(k=>POW[k].n).join(', ')}</p>`:''}<nav class="menu"><button class="go" id="again">Again</button><button class="go" id="home">Title</button></nav>`);$('home').onclick=title;$('again').onclick=setOut;
+ // a lost run takes what it was carrying with it
+ G.found=[];ui()}
 const held=()=>{const m=mixOf(G.mods),c=(k,t)=>`<li style="background:${POW[k].c}">${POW[k].n}${t}</li>`,l=[...G.mods.map(k=>c(k,'')),...(m?[`<li style="background:linear-gradient(100deg,${POW[m.a].c} 50%,${POW[m.b].c} 50%)">${m.n}${G.mixed?', used':''}</li>`]:[]),...G.found.map(k=>c(k,', not secured')),...(G.power?[c(G.power.id,' '+ROM[G.power.t])]:[]),...Object.keys(G.rel).map(k=>`<li>${REL[k].n}${G.rel[k]>1?' ×'+G.rel[k]:''}</li>`)];return l.length?`<ul class="chips">${l.join('')}</ul>`:''};
 function pause(){
  if(mode==='pause'){mode='play';ease=0;wake();hide();return}if(mode!=='play')return;mode='pause';keys={};
@@ -334,7 +343,7 @@ function pause(){
  $('res').onclick=pause;for(const k of['music','sfx','calm'])$('o-'+k).onclick=e=>{if(k==='calm')calm=!calm;else opt[k]=!opt[k];keepOpt();e.currentTarget.textContent=optText(k)};$('quit').onclick=()=>{if(!duo){record();mem.set('run',null)}title()}}
 let sayT;function say(t){if(G.demo||duo)return;$('say').textContent=t;$('say').classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>$('say').classList.remove('on'),2600)}
 function ui(){
- if(duo)return;
+ if(duo||mode==='prize')return;
  $('floor').textContent='Floor '+G.floor;$('place').textContent=cave().name;$('score').textContent=G.score.toLocaleString();
  $('best').textContent=best.floor?`Best ${best.score.toLocaleString()}, floor ${best.floor}`:'';
  $('lives').innerHTML=icon(REL.heart.p,'#ff3b30',true).repeat(G.lives>3?1:Math.max(0,G.lives))+(G.lives>3?`<b>${G.lives}</b>`:'');$('lives').setAttribute('aria-label',G.lives+' lives');
@@ -411,7 +420,7 @@ function mood(){
  else if(mode==='pause')M.tone=420;else if(mode==='pick'||mode==='win'||mode==='kit')M.tone=1500;else if(mode==='over'){M.tone=duo?2500:500;M.goal=duo?2:0}else{M.tone=14000;M.goal=4}}
 let odd=0,bgT=0;
 function frame(t){const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;
- if(mode==='play'||mode==='title'&&!calm){ease=Math.min(1,ease+dt*1.2);if(cutin&&(cutin.t+=dt)>(cutin.mix?.95:.75))cutin=null;stopT-=dt;if(cutin||stopT>0)time+=dt;else acc+=dt*(.1+.9*ease);while(acc>=1/120){acc-=1/120;step(1/120);if(mode!=='play'&&mode!=='title'){acc=0;break}}}
+ if(mode==='play'||(mode==='title'||mode==='prize')&&!calm){ease=Math.min(1,ease+dt*1.2);if(cutin&&(cutin.t+=dt)>(cutin.mix?.95:.75))cutin=null;stopT-=dt;if(cutin||stopT>0)time+=dt;else acc+=dt*(.1+.9*ease);while(acc>=1/120){acc-=1/120;step(1/120);if(mode!=='play'&&mode!=='title'&&mode!=='prize'){acc=0;break}}}
  else time+=dt;
- mood();bgT+=dt;if(++odd%2){listen();backdrop(bgT);bgT=0}if(mode==='play')clock();flameTick(dt);alarmTick(dt);if(heads.length)headline(dt);blaze();draw(dt);requestAnimationFrame(frame)}
+ mood();bgT+=dt;if(++odd%2){listen();backdrop(bgT);bgT=0}if(mode==='play')clock();flameTick(dt);alarmTick(dt);if(heads.length)headline(dt);if(prize)emblem(dt);blaze();draw(dt);requestAnimationFrame(frame)}
 function start(){Object.assign(opt,{music:saved.music!==false,sfx:saved.sfx!==false});muteUi();title();sync();size();const ro=new ResizeObserver(size);ro.observe($('stage'));addEventListener('resize',size);requestAnimationFrame(frame)}

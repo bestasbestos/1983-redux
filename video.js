@@ -206,8 +206,8 @@ const SHOT='#ff7a12',SHOT2='#ffd23c';
 function bullet(g,X,y,vx,vy,r){const l=Math.hypot(vx,vy)||1,a=vx/l,b=vy/l,n=r*3.2;g.globalAlpha=.45;blade(g,X-a*n,y-b*n,X+a*r,y+b*r,r*.7,SHOT);g.globalAlpha=1;blade(g,X-a*n*.7,y-b*n*.7,X,y,r*.3,SHOT2);star(g,X,y,r,time*22,SHOT,SHOT2)}
 // The rival's ball is hollow: black inside.
 function ball(g,b,c,pul){
- const R=Math.round((b.r||8)/2)+1,X=P(b.x),y=P(b.y),t=b.trail,n=t.length;g.globalCompositeOperation='lighter';
- for(let i=0;i<n;i+=2){g.globalAlpha=i/n*.6;disc(g,P(t[i]),P(t[i+1]),R*(.2+i/n*.8),c)}
+ const R=Math.round((b.r||8)/2)+1,X=P(b.x),y=P(b.y),t=b.trail,n=t.length;if(b.hot)comet(g,b,R);g.globalCompositeOperation='lighter';
+ if(!b.hot)for(let i=0;i<n;i+=2){g.globalAlpha=i/n*.6;disc(g,P(t[i]),P(t[i+1]),R*(.2+i/n*.8),c)}
  g.globalAlpha=(b.foe?.4:.28)+pul*.18;disc(g,X,y,R+(b.crit?6:4),b.crit&&!b.foe?'#ffffff':c);g.globalCompositeOperation='source-over';g.globalAlpha=1;if(b.foe){disc(g,X,y,R+3,INK);disc(g,X,y,R+2,'#e6d8ff');disc(g,X,y,R+1,LILA);disc(g,X,y,R-1,COAL);bx(g,X-1,y-1,2,2,VIO);return}disc(g,X,y,R+1,INK);disc(g,X,y,R,c);disc(g,X,y,R-2,'#ffffff');bx(g,X-R+2,y-R+2,2,1,'#ffffff')}
 // A falling module: a cut gem riding a great throwing star, with a beam down to the paddle's row.
 function core(g,X,y,id,pul){const c=POW[id].c,e=P(padY());g.fillStyle=c;for(let j=y+12;j<e;j+=2){g.globalAlpha=.32*(1-(j-y)/(e-y+40));const w=3+(j-y)*.03|0;g.fillRect(X-w,j,w*2+1,1)}
@@ -220,7 +220,7 @@ function side(g,w,h,dt,pul){
  bx(g,0,h-3,w,3,'#0a0818');bx(g,0,h-3,w,1,'#8890b0');
  const lc=css(G.power?lamp.p:lamp.a);for(const o of whips)if(o.t>=0){const e=clamp(o.t/.08,.05,1),z=clamp((o.t-.08)/.18,0,1),a=P(pad.x)+P(pad.w)*o.s*.9,b=P(padY()),c=P(o.x),d=P(o.y),l=Math.hypot(c-a,d-b)||1,q=[a,b,c,d,(a+c)/2-(d-b)/l*o.bend*.5,(b+d)/2+(c-a)/l*o.bend*.5,1],m=1-e;
   g.globalAlpha=1-z;swipe(g,q,e,8,own().deep);swipe(g,q,e,5.5,lc);swipe(g,q,e,2.6,own().core);g.globalAlpha=1;if(z<.5)star(g,m*m*a+2*m*e*q[4]+e*e*c,m*m*b+2*m*e*q[5]+e*e*d,14,time*40,lc)}
- arena(g,w,h,dt,pul);paddle(g,dt);
+ arena(g,w,h,dt,pul);swoosh(g);paddle(g,dt);
  if(duo&&G.power)bx(g,P(pad.x)-(P(pad.w)*G.power.left/HOLD>>1),P(padY())+8,P(pad.w)*G.power.left/HOLD|0,2,POW[G.power.id].c);
  if(!G.demo&&!(duo&&duo.s[duo.turned].out))for(let i=0;i<3;i++){const X=P(pad.x)+(i-1)*13,y=P(padY())+(duo?13:15),f=clamp(charge-i,0,1),n=f>=1?5:3;pl(g,INK,X-7,y+4,X+2,y-5,X+7,y-4,X-2,y+5);pl(g,f>=1?own().pale:'#ffffff50',X-n,y+3,X+1,y-3,X+n,y-3,X-1,y+3)}}
 function draw(dt){
@@ -233,12 +233,12 @@ function draw(dt){
  for(const b of bricks){if(b.hp<=0||b.kind==='boss')continue;
   if(b.grow>0){b.grow-=dt;const q=1-Math.max(0,b.grow)/.3;bx(g,P(b.x)+15-(15*q|0),P(b.y)+7-(7*q|0),1+(30*q|0),1+(13*q|0),'#c4cce0');continue}
   const a=P(b.x),y=P(b.y),ph=(a+y*1.4)/w,lit=b.flash>0||Math.abs(ph-sweep)<.05||fever&&!calm&&((b.col+b.row+Math.floor(bt))&3)===0&&pul>.4;
-  g.fillStyle='#00000070';g.fillRect(a+2,y+3,31,14);g.drawImage(brickSpr(k,tint(b),b.kind==='tnt'||b.kind==='iron'||b.kind==='turret'?b.kind:'brick',lit?1:0),a,y);
+  g.fillStyle='#00000070';g.fillRect(a+2,y+3,31,14);g.drawImage(brickSpr(k,b.hide&&b.hide.mod?'#2a1c58':tint(b),b.kind==='tnt'||b.kind==='iron'||b.kind==='turret'?b.kind:'brick',lit?1:0),a,y);
   if(b.kind==='turret'){const c=b.cd<.9;bx(g,a+13,y+5,5,3,c&&Math.floor(time*14)&1?'#ffffff':c?'#ff4030':'#5c1418')}
   badge(g,b,a,y);if(b.kind==='brick'&&b.max>1){const s=String(b.hp);tiny(g,s,a+16-s.length*2,y+5,'#ffffff','#0a0818')}
   if(b.hp<b.max){g.fillStyle='#0a0818';const m=a+4+(b.s*4|0);for(const[p,q]of[[0,1],[1,2],[1,3],[2,4],[1,5],[0,6],[1,7],[2,8],[3,9],[21,12],[20,11],[19,10],[20,9],[21,8],[20,7]])g.fillRect(m+p,y+q,1,1)}
-  if(b.hide){if(rel('nose')){g.fillStyle=b.hide.mod?'#fff':'#ffe060';const o=Math.floor(time*8);for(let i=0;i<29;i++)if((i+o)%4<2){g.fillRect(a+1+i,y,1,1);g.fillRect(a+29-i,y+13,1,1)}}
-   const q=(time*.17+b.s)%1;if(q<.1){const s=[1,2,4,3,2,1][q*60|0]||1,X=a+25,Y=y+4;g.fillStyle=b.hide.mod?POW[b.hide.id].c:'#fffbd0';g.fillRect(X-s,Y,s*2+1,1);g.fillRect(X,Y-s,1,s*2+1);g.fillStyle='#fff';g.fillRect(X-1,Y-1,3,3)}}}
+  if(b.hide&&b.hide.mod)vault(g,b,a,y,pul);else if(b.hide){if(rel('nose')){g.fillStyle='#ffe060';const o=Math.floor(time*8);for(let i=0;i<29;i++)if((i+o)%4<2){g.fillRect(a+1+i,y,1,1);g.fillRect(a+29-i,y+13,1,1)}}
+   const q=(time*.17+b.s)%1;if(q<.1){const s=[1,2,4,3,2,1][q*60|0]||1,X=a+25,Y=y+4;g.fillStyle='#fffbd0';g.fillRect(X-s,Y,s*2+1,1);g.fillRect(X,Y-s,1,s*2+1);g.fillStyle='#fff';g.fillRect(X-1,Y-1,3,3)}}}
  if(!duo)kaijuOver(g);
  for(const c of cuts)if(c.t>=0){const s=brickSpr(k,c.col,c.kind,c.t<.05?1:0),X=P(c.x),y=P(c.y),q=c.t/.42,o=c.k*(4+q*16),a=7+c.k*5,b=7-c.k*5;if(q>.7)continue;g.globalAlpha=.8*(1-q/.7);
   for(const u of[-1,1]){g.save();g.translate(Math.round(X+o*u*-1),Math.round(y+(u>0?q*q*46:-q*8)));g.rotate(u*c.k*q*.5);g.beginPath();g.moveTo(-1,a);g.lineTo(32,b);g.lineTo(32,u*30);g.lineTo(-1,u*30);g.clip();g.drawImage(s,0,0);g.restore()}g.globalAlpha=1;

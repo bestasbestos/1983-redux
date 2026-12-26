@@ -37,7 +37,7 @@ function duoRound(){
  for(let i=0;i<3&&free.length>1;i++){const j=take(),o={...makePower(Math.random),t:3};bricks[j].hide=o;bricks[j+1].hide=o}
  if(free.length){const j=take();for(const b of[bricks[j],bricks[j+1]]){b.kind='turret';b.hp=b.max=5}}
  layWall();total=bricks.reduce((a,b)=>a+(b.kind==='iron'?0:b.hp),0);
- for(const S of duo.s){Object.assign(S,{hp:100,lag:1,flash:0,out:false,power:null,charge:3,combo:0,whips:[],mixed:false,hack:0,ice:0});Object.assign(S.pad,{x:W/2,w:112,hurt:0,bob:0,kv:0});S.perk.saves=+(S.perk.id==='net');S.cd=Object.fromEntries(S.mods.map(m=>[m,POW[m].cd<900?6:0]))}
+ for(const S of duo.s){Object.assign(S,{hp:100,lag:1,flash:0,out:false,power:null,charge:3,combo:0,whips:[],mixed:false,hack:0,ice:0});Object.assign(S.pad,{x:W/2,w:112,hurt:0,bob:0,kv:0,sw:0,tr:null});S.perk.saves=+(S.perk.id==='net');S.cd=Object.fromEntries(S.mods.map(m=>[m,POW[m].cd<900?6:0]))}
  load();for(const i of[0,1])as(i,arm);balls=[newBall(0),newBall(1)];
  const n='ROUND '+(duo.s[0].wins+duo.s[1].wins+1);versus={t:-.25,a:n,b:n};ppu.mos=12;wipe();M.want=caveOf(G.floor);theme();duoUi()}
 function harm(i,d){const S=duo.s[i];if(clearT||S.out)return;S.hp-=d*HIT;if(d>=4)S.flash=.14;if(S.hp<=0&&duo.out<0)duo.out=i}
@@ -51,9 +51,9 @@ function toss(b){const a=(Math.random()-.5)*.9;b.stuck=false;b.vx=Math.sin(a);b.
 function duoBall(b,dt){
  const k=H/860,R=b.r=8+(pw('heavy')?3:0),me=duo.turned;
  if(b.stuck){b.x=pad.x;b.y=padY()-R;b.trail.length=0;if((b.wait-=dt)<=0)toss(b);return}
- b.idle+=dt;if(pw('seek')&&b.vy<0)bend(b,prey(),pw('seek')*dt);
+ b.idle+=dt;burnOn(b,dt);if(pw('seek')&&b.vy<0)bend(b,prey(),pw('seek')*dt);
  const m=Math.hypot(b.vx,b.vy)||1;b.vx/=m;b.vy/=m;
- const s=Math.min(480*k*(1+Math.min(.5,roundT/80))*(1+Math.min(.45,b.rally*.05)),980*k)*(1-(b.vy>0?pw('slow'):theirPw('slow'))/100),n=Math.ceil(s*dt/5),d=s*dt/n;
+ const s=Math.min(480*k*(1+Math.min(.5,roundT/80))*(1+Math.min(.45,b.rally*.05))*(1+(b.hot||0)*.3),(b.hot?1120:980)*k)*(1-(b.vy>0?pw('slow'):theirPw('slow'))/100),n=Math.ceil(s*dt/5),d=s*dt/n;
  for(let i=0;i<n;i++){
   b.x+=b.vx*d;b.y+=b.vy*d;let bump=false;
   if(b.x<WALL+R){b.x=WALL+R;b.vx=Math.abs(b.vx);bump=true}
@@ -61,18 +61,18 @@ function duoBall(b,dt){
   if(bump)sfx.wall();if(knock(b,R))bump=true;
   const py=padY(),q=(b.x-foe.x)/(foe.w/2);
   if(b.vy>0&&b.y+R>=py&&b.y<py+12&&Math.abs(b.x-pad.x)<pad.w/2+R*.7){
-   const e=(b.x-pad.x)/(pad.w/2),a=clamp(e,-1,1)*1.08;b.vx=Math.sin(a);b.vy=-Math.cos(a);b.y=py-R;pad.bob=.15;combo=0;b.idle=0;sfx.plank();sparks(b.x,py,'#ffffff',3);if(Math.abs(e)<.24){b.crit=true;ring(b.x,py,60,'#ffffff');sfx.edge()}}
+   const e=(b.x-pad.x)/(pad.w/2),a=clamp(e,-1,1)*1.08;b.vx=Math.sin(a);b.vy=-Math.cos(a);b.y=py-R;pad.bob=.15;combo=0;b.idle=0;sfx.plank();sparks(b.x,py,'#ffffff',3);kindle(b,pad,py);if(Math.abs(e)<.24){b.crit=true;ring(b.x,py,60,'#ffffff');sfx.edge()}}
   // the other player's paddle: the ball is theirs from here on
   else if(b.vy<0&&b.y-R<=50&&b.y>38&&Math.abs(q)<1+R*1.4/foe.w){
-   const a=clamp(q,-1,1)*1.08,o=theirs();b.vx=Math.sin(a);b.vy=Math.cos(a);b.y=50+R;b.foe=true;b.idle=0;b.rally++;b.crit=Math.abs(q)<.24;o.pad.bob=.15;o.combo=0;ring(b.x,50,80,SEAT[1-me]);if(b.crit)shove(1-me,.08);
+   const a=clamp(q,-1,1)*1.08,o=theirs();b.vx=Math.sin(a);b.vy=Math.cos(a);b.y=50+R;b.foe=true;b.idle=0;b.rally++;b.crit=Math.abs(q)<.24;o.pad.bob=.15;o.combo=0;ring(b.x,50,80,SEAT[1-me]);kindle(b,o.pad,50);if(b.crit)shove(1-me,.08);
    if(b.crit){sfx.smash();shake=Math.max(shake,.12);tags.push({s:'COUNTER',x:b.x,y:96,t:0,r:true})}else sfx.plank();break}
-  if(b.vy>0&&b.y>H-12-R){const u=G.power||G.perk;if(u.id==='net'&&u.saves>0){b.vy=-Math.abs(b.vy);sfx.net();if(--u.saves<=0&&u===G.power)spent()}else if(b.y>H+14){lost(b,me,9);break}}
-  if(b.vy<0&&b.y<12+R){const u=theirPower();if(u.id==='net'&&u.saves>0){b.vy=Math.abs(b.vy);b.foe=true;sfx.net();if(--u.saves<=0&&u===theirs().power)theirs().power=null;break}else if(b.y<-14){lost(b,1-me,b.crit?18:12);break}}
+  if(b.vy>0&&b.y>H-12-R){const u=G.power||G.perk;if(u.id==='net'&&u.saves>0){b.vy=-Math.abs(b.vy);sfx.net();if(--u.saves<=0&&u===G.power)spent()}else if(b.y>H+14){lost(b,me,b.hot?12:9);break}}
+  if(b.vy<0&&b.y<12+R){const u=theirPower();if(u.id==='net'&&u.saves>0){b.vy=Math.abs(b.vy);b.foe=true;sfx.net();if(--u.saves<=0&&u===theirs().power)theirs().power=null;break}else if(b.y<-14){lost(b,1-me,(b.crit?18:12)+(b.hot?4:0));break}}
   if(bump){if(Math.abs(b.vy)<.24)b.vy=(b.vy<0?-1:1)*.24;if(b.idle>5){b.idle=2;const a=Math.atan2(b.vy,b.vx)+(Math.random()-.5)*.7;b.vx=Math.cos(a);b.vy=Math.sin(a)}}}
- if(!calm){b.trail.push(b.x,b.y);if(b.trail.length>20)b.trail.splice(0,2)}}
+ tailOf(b)}
 function steer(dt){
  const S=duo.s[duo.turned],k=(S.hack>0?-1:1)*(duo.turned?(keys.a?1:0)-(keys.d?1:0):(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)),ox=pad.x;S.hack=Math.max(0,(S.hack||0)-dt);S.ice=Math.max(0,(S.ice||0)-dt);pad.kv=k?clamp((pad.kv||0)+k*4200*dt,-820,820):0;if(pad.kv*k<0)pad.kv=0;pad.x+=pad.kv*dt*(S.ice>0?.3:1);
- pad.hurt=Math.max(0,pad.hurt-dt);pad.bob=Math.max(0,pad.bob-dt);pad.w+=(padW()-pad.w)*Math.min(1,dt*12);pad.x=clamp(pad.x,WALL+pad.w/2,W-WALL-pad.w/2);pad.v=pad.x-ox;
+ pad.hurt=Math.max(0,pad.hurt-dt);pad.bob=Math.max(0,pad.bob-dt);pad.w+=(padW()-pad.w)*Math.min(1,dt*12);pad.x=clamp(pad.x,WALL+pad.w/2,W-WALL-pad.w/2);pad.v=pad.x-ox;gust(dt);
  for(const b of balls)if(b.stuck&&!b.foe){b.x=pad.x;b.y=padY()-8}}
 function seatStep(dt){
  const me=duo.turned,S=duo.s[me],P0=G.perk;steer(dt);S.flash=Math.max(0,S.flash-dt);

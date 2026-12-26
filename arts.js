@@ -206,3 +206,39 @@ function mixIn(g,w,h){
  if(t>.17&&t<.4){const u=(t-.17)/.23;star(g,w/2,cy,30+u*70,u*2,'#ffffff');g.globalAlpha=1-u;ringPx(g,w/2,cy,u*w*.6,'#ffffff');g.globalAlpha=1}
  if(cutin.u&&t>.14){const S=CHARM[cutin.u],T=word(S,20,cutin.s),z=Math.min(1,(w-20)/T.width);g.save();g.translate(w/2,cy-(duo?56:76));g.rotate(-.07);g.scale(z,z);g.globalAlpha=1-out;slashWord(g,S,20,0,0,calm?9:(t-.14)*2.4,cutin.s);g.restore()}
  if(t>.2){const S=m.n.toUpperCase(),T=word(S,34,cutin.s,1.5),z=Math.min(1.15,(w-14)/T.width);g.translate(w/2,cy+(duo?66:88));g.rotate(-.07);g.scale(z,z);g.globalAlpha=1-out;slashWord(g,S,34,0,0,calm?9:(t-.2)*1.9,cutin.s,1.5)}g.restore()}
+
+/* ---- A module brick, and a module won ---- */
+// The one brick in a kaiju's wall that holds a module: a dark safe with light running round it, in the weapon's colour.
+function vault(g,b,a,y,pul){
+ const c=POW[b.hide.id].c,o=calm?0:time*26|0,p=(i,k)=>{g.fillStyle=k;i<31?g.fillRect(a+i,y,1,1):i<44?g.fillRect(a+30,y+i-30,1,1):i<74?g.fillRect(a+73-i,y+13,1,1):g.fillRect(a,y+86-i,1,1)};
+ g.globalCompositeOperation='lighter';g.fillStyle=c;g.globalAlpha=.13+.1*pul;for(const r of[5,3,2,1]){g.fillRect(a-r,y-r,31+r*2,r);g.fillRect(a-r,y+14,31+r*2,r);g.fillRect(a-r,y,r,14);g.fillRect(a+31,y,r,14)}g.globalCompositeOperation='source-over';g.globalAlpha=1;
+ for(let i=0;i<86;i++){const u=(i+o)%43;p(i,u<5?'#ffffff':c)}bx(g,a+1,y+1,29,1,c);bx(g,a+1,y+12,29,1,c)}
+// Won: the field behind the screen goes over to the new weapon, which fires away while its emblem lands in front.
+let prize=null;
+function trophy(l,done){
+ const k=l[0],real=G,p=POW[k];buzz([40,30,40,30,160]);mode='prize';prize={k,t:0,next:1.7,real,left:l.slice(1),done};banner=null;$('say').classList.remove('on');
+ G={...fresh(),demo:true,floor:Math.max(1,real.floor-1),kills:real.kills,mods:[k]};build();
+ if(k==='nano')bricks.filter(b=>b.kind==='brick').sort(()=>Math.random()-.5).slice(0,5).forEach(b=>{b.kind='turret';b.hp=b.max=6});
+ show(`<canvas id="gem" width="176" height="150" aria-hidden="true"></canvas>${big(p.n.toUpperCase().replace(' ','|'))}<p class="big">${p.s}</p><nav class="menu"><button class="go" id="take">Take it</button></nav>`,'prize');
+ wipe();sfx.mod();sfx.slam();$('take').onclick=()=>{if(prize&&prize.t>.7)took()}}
+function took(){const o=prize;if(!o)return;prize=null;G=o.real;calmDown();rocks=[];drops=[];sfx.on();o.left.length?trophy(o.left,o.done):o.done()}
+function parade(dt){
+ const o=prize;if(foe)foe.hp=Math.max(foe.hp,60);if((o.next-=dt)>0||clearT||!FIRE[o.k]||beam||sun||hole||wave||volley.length||pellets.length||arts.length)return;
+ o.next=1.1;loud=true;FIRE[o.k]();loud=false}
+const gemSpr=id=>spr('gem'+id,()=>{
+ const n=can(88,88),h=n.getContext('2d'),c=POW[id].c,q=(k,d)=>pl(h,k,44,d,88-d,43,44,87-d,d,43),i=can(38,38),z=i.getContext('2d');q('#000',0);q('#fff',4);q('#000',10);q(c,13);
+ pl(h,css(mix(rgb(c),[255,255,255],.6)),44,13,74,43,44,35,14,43);pl(h,css(mix(rgb(c),[0,0,0],.35)),44,73,74,43,44,53,14,43);disc(h,44,43,20,c);
+ z.scale(38/24,38/24);z.lineWidth=2.6;z.lineJoin='round';z.strokeStyle='#0a0418';z.stroke(new Path2D(POW[id].p));const m=z.getImageData(0,0,38,38);for(let j=3;j<m.data.length;j+=4)m.data[j]=m.data[j]>110?255:0;z.putImageData(m,0,0);h.drawImage(i,25,24);return n});
+function emblem(dt){
+ const o=prize,c=$('gem');o.t+=dt;if(!c)return;const g=c.getContext('2d'),w=c.width,h=c.height,X=w/2,y=h/2,T=calm?0:flame.t,t=calm?9:o.t,k=POW[o.k].c,L=.3,q=clamp((t-.06)/(L-.06),0,1),a=t-L;g.clearRect(0,0,w,h);
+ if(a>0&&!o.hit){o.hit=true;if(!calm)jolt(.7)}
+ if(a>0){const R=Math.min(1,a/.22)*82;
+  for(let i=0;i<12;i++){const z=i/12*TAU+T*.35,s=i&1?.09:.15;for(const[r,f]of[[1,.16],[.8,.2],[.6,.26]]){g.globalAlpha=f;pl(g,i&1?'#ffffff':k,X+Math.cos(z)*20,y+Math.sin(z)*20,X+Math.cos(z-s)*R*r,y+Math.sin(z-s)*R*r,X+Math.cos(z+s)*R*r,y+Math.sin(z+s)*R*r)}}
+  g.globalAlpha=.22+.1*Math.sin(T*5);disc(g,X,y,54,k);g.globalAlpha=1;star(g,X,y,Math.min(1,a/.16)*68,T*.8,k)}
+ const s=gemSpr(o.k),z=1+(1-q)*(1-q)*3.2,b=a>0&&!calm?Math.round(Math.sin(T*2.4)*2):0;g.imageSmoothingEnabled=false;g.globalAlpha=q;g.drawImage(s,X-44*z,y-43*z+b,88*z,88*z);g.globalAlpha=1;
+ if(calm)return;
+ if(a>0&&a<.3){const u=a/.3;g.globalAlpha=1-u;for(const r of[0,3])for(let i=0;i<40;i++){const v=i/40*TAU;g.fillStyle=r?k:'#ffffff';g.fillRect(X+Math.cos(v)*(30+u*62-r*2)|0,y+Math.sin(v)*(30+u*50-r*2)|0,3,3)}
+  g.globalAlpha=1;const e=Math.min(1,a/.07),v=7*(1-u);blade(g,8,h-18,8+(w-16)*e,h-18-(h-36)*e,v,'#ffffff');if(a>.06)blade(g,w-8,h-22,w-8-(w-16)*Math.min(1,(a-.06)/.07),22,v,k)}
+ // a light runs over the cut faces now and then, and sparks keep rising
+ const u=(T%2.6)/.4;if(a>.6&&u<1){g.save();g.beginPath();g.moveTo(X,y-39+b);g.lineTo(X+40,y+b);g.lineTo(X,y+40+b);g.lineTo(X-40,y+b);g.clip();g.globalAlpha=.6;const v=X-60+u*120;pl(g,'#ffffff',v,y-44,v+9,y-44,v-15,y+46,v-24,y+46);g.restore();g.globalAlpha=1}
+ if(a>0)for(let i=0;i<22;i++){const p=(T*(.3+i%5*.08)+i*.618)%1,z=p<.5?2:1;g.globalAlpha=(1-p)*.9;g.fillStyle=i%3?k:'#ffffff';g.fillRect(X+Math.sin(i*2.4)*78+Math.sin(p*7+i)*5|0,h-6-p*(h-14)|0,z,z)}g.globalAlpha=1}

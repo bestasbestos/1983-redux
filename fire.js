@@ -80,6 +80,37 @@ function plate(q,c,o,t,dt){
  const u=((flame.t+1.2)%4.2)/.55;if(!calm&&u<1&&t>1){q.globalCompositeOperation='source-atop';q.globalAlpha=.55;const X=u*(w+70)-35;pl(q,'#ffffff',X,PLATE.top,X+9,PLATE.top,X-13,h,X-22,h);pl(q,'#9cc8ff',X+14,PLATE.top,X+17,PLATE.top,X-5,h,X-8,h)}
  q.globalAlpha=1;q.globalCompositeOperation='source-over'}
 
+/* ---- A ball hit hard ---- */
+// How fast the paddle is being swung: how far it got in the last eight steps. A thumb moves it between steps, and in clumps when
+// frames are slow, so anything that looks at one step at a time misses swings.
+const HARD=W*1.25,gust=dt=>{const l=pad.tr||(pad.tr=[]);l.push(pad.x);if(l.length>9)l.shift();pad.sw=(pad.x-l[0])/(8*dt)};
+// Whose fire it is, whichever seat is being played.
+const fireOf=b=>TONE[duo&&duo.turned?b.foe?0:1:b.foe?1:0];
+// Off a paddle: a hard enough swing sets the ball alight, anything softer puts it out.
+function kindle(b,p,y){
+ const was=b.hot;b.hot=Math.abs(p.sw||0)>HARD?1:0;if(!b.hot){if(was)chips(b.x,b.y,fireOf(b).body,6,90);return}
+ const F=fireOf(b);sfx.blaze();buzz(35);shake=Math.max(shake,.16);ring(b.x,y,95,F.body);burst(b.x,y,F.pale,16,1.1);
+ const d=Math.sign(p.sw),u=b.foe?1:-1;slash(b.x-d*90,y-u*4,b.x+d*70,y+u*26,8,.22,0,b.foe?1:0)}
+// It burns at full heat on its way out and lower on its way back, so it can still be caught.
+function burnOn(b,dt){
+ if(!b.hot)return;if(b.stuck){b.hot=0;return}b.hot+=((b.vy>0===!b.foe?.4:1)-b.hot)*Math.min(1,dt*6);
+ if(!calm&&parts.length<220&&Math.random()<dt*46){const F=fireOf(b),v=Math.random(),t=b.trail,i=(Math.random()*t.length*.22|0)*2;if(t.length>8)parts.push({x:t[i],y:t[i+1],vx:-b.vx*70+(Math.random()-.5)*110,vy:-b.vy*70+(Math.random()-.5)*110,l:.25+Math.random()*.4,c:v<.3?F.pale:v<.8?F.body:F.deep,r:2+Math.random()*3})}}
+function singe(b){const F=fireOf(b);burst(b.x,b.y,F.body,12);ring(b.x,b.y,54,F.pale);shake=Math.max(shake,.12)}
+function tailOf(b){const n=b.hot?56:calm?0:20;if(n)b.trail.push(b.x,b.y);if(b.trail.length>n)b.trail.splice(0,b.trail.length-n)}
+// The flames behind it: a body of fire along the way it came, with tongues licking off both sides, white where it leaves the ball.
+function comet(g,b,R){
+ const t=b.trail,n=t.length>>1,F=fireOf(b),T=calm?0:time,k=.6+.4*b.hot;if(n<3)return;
+ const at=i=>[P(t[i*2]),P(t[i*2+1])],l=Math.hypot(b.vx,b.vy)||1,dx=b.vx/l,dy=b.vy/l,px=-dy,py=dx,hot=b.foe?COAL:'#ffffff';
+ g.globalCompositeOperation='lighter';for(let i=0;i<n;i+=3){const[X,y]=at(i),u=i/n;g.globalAlpha=.1*u;disc(g,X,y,R*(1+3*u),F.body)}g.globalCompositeOperation='source-over';g.globalAlpha=1;
+ const body=(c,z,u0,w)=>{for(let i=Math.ceil(u0*(n-1));i<n;i++){const u=i/(n-1),q=(u-u0)/(1-u0),[X,y]=at(i),s=Math.sin(i*.8-T*31)*.6+Math.sin(i*.37+T*19)*.5,o=s*R*w*(1.2-u)*1.5,r=R*z*k*Math.pow(q,.7)*(calm?1:.86+.24*Math.sin(i*1.7+T*43));if(r>=.8)disc(g,X+px*o,y+py*o,r,c)}},
+ // each tongue starts somewhere along the fire, leans outwards and is blown back
+ lick=(c,m,z,v)=>{for(let i=0;i<m;i++){const p=calm?i/m:(T*(2.6+i%3*.7)+i*.618)%1,q=clamp((1-p*.75)*(n-1)|0,0,n-1),[X,y]=at(q),d=i&1?1:-1,e=R*z*k*(1.15-p*.6),a=X+px*d*R*.7*v,f=y+py*d*R*.7*v;pl(g,c,a+dx*e*.8,f+dy*e*.8,a+px*d*e*.75-dx*e*.2,f+py*d*e*.75-dy*e*.2,a+px*d*e*(.8+.5*Math.sin(i*3+T*23))-dx*e*2.5,f+py*d*e*(.8+.5*Math.sin(i*3+T*23))-dy*e*2.5,a-px*d*e*.3-dx*e*.5,f-py*d*e*.3-dy*e*.5)}};
+ lick(F.deep,8,1.5,1);body(F.deep,2,0,1);lick(F.body,7,1.15,.8);body(F.body,1.6,.12,.85);lick(F.pale,5,.72,.5);body(F.pale,1.15,.4,.55);body(hot,.8,.6,.3)}
+// A paddle swung hard enough drags fire behind it.
+function swoosh(g){
+ const v=pad.sw||0,k=clamp((Math.abs(v)/HARD-.8)/.5,0,1);if(!k||calm||G.demo||duo&&duo.s[duo.turned].out)return;const F=own(),d=Math.sign(v),w=P(pad.w)>>1,X=P(pad.x)-d*w,y=P(padY());
+ for(const[c,l,h]of[[F.deep,44,3.4],[F.body,30,2.4],[F.pale,17,1.4]])for(let i=0;i<4;i++){const z=l*k*(.6+.4*Math.sin(time*(31+i*7)+i*2));g.globalAlpha=.9;blade(g,X+d*6,y+1+i*2,X-d*z,y-2+i*3+Math.sin(time*40+i)*2,h*k,c)}g.globalAlpha=1}
+
 /* ---- Behind the menus ---- */
 // The title and the two-player screens are two fields with a wall of fire between them.
 const blazeCv='<canvas id="blaze" aria-hidden="true"></canvas>',sideBySide=()=>!TOUCH&&innerWidth>560;
