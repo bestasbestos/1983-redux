@@ -10,13 +10,14 @@ const kingOf=f=>f>20?(f/4-1)%5:caveOf(f),kaiju=b=>KAIJU[b.k],kname=(k,f)=>KAIJU[
 const KX=360,KY=160;
 const newKaiju=f=>{const c=caveOf(f),k=kingOf(f),hp=Math.round([72,200,540,860,1350+(f-20)*140][c]);return{x:W/2-KX/2,y:60,w:KX,h:KY,hp,max:hp,kind:'boss',flash:0,cd:1.2,s:0,row:0,k,dir:Math.random()<.5?-1:1,open:0,sg:7,turn:0,act:null,sig:null,rage:0,st:0,hx:0}};
 let haz=[],arrive=null,mauled=0,dark=0;
+let braced=false; // UNSHAKEN has already taken a hit in this fight
 let hush=0; // 0 to 1: the ball slows while a signature is under way, so there is time to dodge and still play it
 const clearKaiju=()=>{hush=0;haz=[];arrive=null;mauled=0;dark=0};
 const RAGE='#ff3020',glowOf=b=>b.rage?RAGE:kaiju(b).c;
 const dart=(x,y,vx,vy,o)=>rocks.push({x,y,vx,vy,r:11,a:0,big:true,...o}),aim=(x,y,v)=>{const l=Math.hypot(pad.x-x,padY()-y)||1;return[(pad.x-x)/l*v,(padY()-y)/l*v]};
 // Caught by a signature attack: that costs a heart, though never the last one.
 function maul(x=pad.x){
- if(mauled>0||clearT||!G||G.demo)return;mauled=2.4;pad.hurt=Math.max(pad.hurt,3);buzz([60,40,160]);burst(x,padY(),RAGE,40,1.6);ring(x,padY(),180,RAGE);
+ if(mauled>0||clearT||!G||G.demo)return;mauled=2.4;if(rel('brace')&&!braced){braced=true;tags.push({s:'BLOCKED',x:pad.x,y:padY()-70,t:0});ring(pad.x,padY(),150,BLUE);sfx.net();buzz(60);return}pad.hurt=Math.max(pad.hurt,3);buzz([60,40,160]);burst(x,padY(),RAGE,40,1.6);ring(x,padY(),180,RAGE);
  if(G.lives>1){G.lives--;combo=0;jolt(1);sfx.lose();muffle=.9;save();ui();say(`${G.lives} ${G.lives===1?'life':'lives'} left`,{hearts:G.lives,c:'#9cc8ff'});tags.push({s:'CRUSHED',x:pad.x,y:padY()-70,t:0,r:true,flat:1})}else{pad.hurt=5;jolt(.6);sfx.crack()}}
 
 /* ---- Ways of attacking. Each returns true when it is over ---- */

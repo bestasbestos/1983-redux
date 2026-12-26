@@ -36,7 +36,7 @@ function neonWire(){
    S.tubes.push({k:'frame',c:BLUE,s:glassOf(w,h,[q(A,B,.62),A,F,E,q(E,D,.3)],BLUE,{shut:0,z:4}),x:0,y:0,at:0},{k:'frame',c:LILA,s:glassOf(w,h,[q(A,B,.66),B,C,D,q(E,D,.34)],LILA,{shut:0,z:4}),x:0,y:0,at:.14})}
   let n=0;for(const[sel,k]of FIT)for(const el of box.querySelectorAll(sel)){
    const st=getComputedStyle(el),l=el.offsetLeft,t=el.offsetTop,ew=el.offsetWidth,eh=el.offsetHeight;if(!ew||el.closest('.top')&&k!=='go')continue;
-   const col=(st.getPropertyValue('--c')||'').trim(),two=(st.getPropertyValue('--c2')||'').trim(),main=me?LILA:BLUE,color=k==='dead'?GLASS:k==='card'?(n&1?LILA:BLUE):k==='go'?main:col||main,m=14,lean=k==='go'||k==='chip'?.176:0;
+   const col=(st.getPropertyValue('--c')||'').trim(),two=(st.getPropertyValue('--c2')||'').trim(),main=me?LILA:BLUE,color=k==='dead'?GLASS:k==='card'?el.matches('.rare')?'#ff9a40':n&1?LILA:BLUE:k==='go'?main:col||main,m=14,lean=k==='go'||k==='chip'?.176:0;
    const x0=X(l)-m,y0=Y(t)-m,iw=X(l+ew)-X(l),ih=Y(t+eh)-Y(t),p=cutOut(m+1,m+1,iw-3,ih-3,Math.min(8,ih>>2),lean),W2=iw+m*2,H2=ih+m*2,key=['neon',k,color,two,iw,ih].join();
    const s=spr(key,()=>{const opt={tile:{fill:.2,z:3,back:'#150c3a'},dead:{z:2,back:'#0e0730'},card:{fill:.13,z:3,back:'#150c3a'},go:{fill:.16,z:3,back:'#0b0524e8'},combo:{fill:.16,z:2,back:'#150c3a'},chip:{fill:.14,z:2,back:'#150c3a'}}[k],a=glassOf(W2,H2,p,color,opt);if(!two)return a;
     const b=glassOf(W2,H2,p,two,opt);return a.map((c,i)=>{const g=c.getContext('2d');g.save();g.beginPath();g.moveTo(W2*.55,0);g.lineTo(W2,0);g.lineTo(W2,H2);g.lineTo(W2*.45,H2);g.clip();g.clearRect(0,0,W2,H2);g.drawImage(b[i],0,0);g.restore();return c})});

@@ -146,7 +146,7 @@ let lamp={a:[255,255,255],b:[255,255,255],p:[255,255,255],f:0,on:0};
 function paddle(g,dt){
  const me=duo&&duo.s[duo.turned];if(me&&me.out)return;
  const act=G.mods,u=G.power,A=me?me.flash>0?[255,255,255]:rgb(SEAT[me.i]):act[0]?rgb(POW[act[0]].c):[255,255,255],B=me?A:act[1]?rgb(POW[act[1]].c):A,q=me&&me.flash>0?1:Math.min(1,dt*9);
- if(u)lamp.p=rgb(POW[u.id].c);lamp.f+=((u&&!(u.left<4&&Math.floor(u.left*5)&1)?(act.length?.78:1.15)*(.25+.75*u.left/HOLD):0)-lamp.f)*Math.min(1,dt*16);
+ if(u)lamp.p=rgb(POW[u.id].c);lamp.f+=((u&&!(u.left<4&&Math.floor(u.left*5)&1)?(act.length?.78:1.15)*(.25+.75*u.left/(u.of||HOLD)):0)-lamp.f)*Math.min(1,dt*16);
  lamp.a=mix(lamp.a,A,q);lamp.b=mix(lamp.b,B,q);lamp.on+=((act.length||u?1:0)-lamp.on)*q;
  const w=P(pad.w),h=7,L=P(pad.x)-(w>>1),y=P(padY())+(pad.bob>0?Math.round(Math.sin(pad.bob/.15*Math.PI)*2):0),pul=calm?.4:Math.exp(-(beat()%1)*4),dim=pad.hurt&&Math.floor(time*16)&1?.45:1;
  const col=t=>mix(mix(lamp.a,lamp.b,clamp(t*1.5-.25,0,1)),lamp.p,clamp((lamp.f-Math.abs(t-.5)*2)/.14,0,1)),k=(.05+.075*lamp.on+(fever?.04:0))*(1+pul*.6)*dim,gl=g.createLinearGradient(L,0,L+w,0);
@@ -237,8 +237,7 @@ function draw(dt){
   if(b.kind==='turret'){const c=b.cd<.9;bx(g,a+13,y+5,5,3,c&&Math.floor(time*14)&1?'#ffffff':c?'#ff4030':'#5c1418')}
   badge(g,b,a,y);if(b.kind==='brick'&&b.max>1){const s=String(b.hp);tiny(g,s,a+16-s.length*2,y+5,'#ffffff','#0a0818')}
   if(b.hp<b.max){g.fillStyle='#0a0818';const m=a+4+(b.s*4|0);for(const[p,q]of[[0,1],[1,2],[1,3],[2,4],[1,5],[0,6],[1,7],[2,8],[3,9],[21,12],[20,11],[19,10],[20,9],[21,8],[20,7]])g.fillRect(m+p,y+q,1,1)}
-  if(b.hide&&b.hide.mod)vault(g,b,a,y,pul);else if(b.hide){if(rel('nose')){g.fillStyle='#ffe060';const o=Math.floor(time*8);for(let i=0;i<29;i++)if((i+o)%4<2){g.fillRect(a+1+i,y,1,1);g.fillRect(a+29-i,y+13,1,1)}}
-   const q=(time*.17+b.s)%1;if(q<.1){const s=[1,2,4,3,2,1][q*60|0]||1,X=a+25,Y=y+4;g.fillStyle='#fffbd0';g.fillRect(X-s,Y,s*2+1,1);g.fillRect(X,Y-s,1,s*2+1);g.fillStyle='#fff';g.fillRect(X-1,Y-1,3,3)}}}
+  if(b.hide&&b.hide.mod)vault(g,b,a,y,pul);else if(b.hide){ const q=(time*.17+b.s)%1;if(q<.1){const s=[1,2,4,3,2,1][q*60|0]||1,X=a+25,Y=y+4;g.fillStyle='#fffbd0';g.fillRect(X-s,Y,s*2+1,1);g.fillRect(X,Y-s,1,s*2+1);g.fillStyle='#fff';g.fillRect(X-1,Y-1,3,3)}}}
  if(!duo)kaijuOver(g);
  for(const c of cuts)if(c.t>=0){const s=brickSpr(k,c.col,c.kind,c.t<.05?1:0),X=P(c.x),y=P(c.y),q=c.t/.42,o=c.k*(4+q*16),a=7+c.k*5,b=7-c.k*5;if(q>.7)continue;g.globalAlpha=.8*(1-q/.7);
   for(const u of[-1,1]){g.save();g.translate(Math.round(X+o*u*-1),Math.round(y+(u>0?q*q*46:-q*8)));g.rotate(u*c.k*q*.5);g.beginPath();g.moveTo(-1,a);g.lineTo(32,b);g.lineTo(32,u*30);g.lineTo(-1,u*30);g.clip();g.drawImage(s,0,0);g.restore()}g.globalAlpha=1;

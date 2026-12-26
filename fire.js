@@ -83,7 +83,7 @@ function plate(q,c,o,t,dt){
 /* ---- A ball hit hard ---- */
 // How fast the paddle is being swung: how far it got in the last eight steps. A thumb moves it between steps, and in clumps when
 // frames are slow, so anything that looks at one step at a time misses swings.
-const HARD=W*1.25,gust=dt=>{const l=pad.tr||(pad.tr=[]);l.push(pad.x);if(l.length>9)l.shift();pad.sw=(pad.x-l[0])/(8*dt)};
+const HARD=W*1.25,hard=()=>HARD*(1-rel('spark')*.15),gust=dt=>{const l=pad.tr||(pad.tr=[]);l.push(pad.x);if(l.length>9)l.shift();pad.sw=(pad.x-l[0])/(8*dt)};
 // Whose fire it is, whichever seat is being played.
 const fireOf=b=>TONE[duo&&duo.turned?b.foe?0:1:b.foe?1:0];
 // Fireballs in a row: each is a step hotter than the last, up to HEAT. The count is the paddle's, so it lives on while the
@@ -92,18 +92,19 @@ const HEAT=5,more=b=>Math.max(0,(b.fire||1)-1);
 // The speed those steps add is for the way out only: it comes back no faster than any other burning ball.
 const rush=b=>more(b)*clamp(((b.hot||0)-.4)/.6,0,1);
 // Off a paddle: a hard enough swing sets the ball alight, anything softer puts it out. Keeping a fire going takes a little less.
-function kindle(b,p,y){
- const was=b.hot,n=p.fire||0,F=fireOf(b),u=b.foe?1:-1;b.hot=Math.abs(p.sw||0)>HARD*(n?.8:1)?1:0;
- if(!b.hot){if(was)chips(b.x,b.y,F.body,6,90);if(n>1)chips(b.x,y,'#5a5490',5+n*2,70);p.fire=b.fire=0;return}
- b.fire=p.fire=Math.min(HEAT,n+1);const m=more(b);sfx.blaze(m);buzz(m?[35,20,20+m*15]:35);shake=Math.max(shake,.16+m*.03);ring(b.x,y,95+m*22,F.body);burst(b.x,y,F.pale,16+m*7,1.1+m*.12);
+// lit: it catches fire however softly it was hit.
+function kindle(b,p,y,lit){
+ const was=b.hot,n=p.fire||0,F=fireOf(b),u=b.foe?1:-1;b.hot=lit||Math.abs(p.sw||0)>hard()*(n?.8:1)?1:0;if(!n)p.spare=rel('slow');
+ if(!b.hot){if(was)chips(b.x,b.y,F.body,6,90);if(n&&p.spare){p.spare--;b.fire=0;return}if(n>1)chips(b.x,y,'#5a5490',5+n*2,70);p.fire=b.fire=0;return}
+ b.fire=p.fire=Math.min(HEAT,n+1+(n?0:rel('flash')));const m=more(b);sfx.blaze(m);buzz(m?[35,20,20+m*15]:35);shake=Math.max(shake,.16+m*.03);ring(b.x,y,95+m*22,F.body);burst(b.x,y,F.pale,16+m*7,1.1+m*.12);
  if(m&&!G.demo)tags.push({s:m===HEAT-1?'INFERNO':'BLAZE X'+(m+1),x:b.x,y:y+u*86,t:0,r:!!b.foe});
- const d=Math.sign(p.sw);slash(b.x-d*90,y-u*4,b.x+d*70,y+u*26,8,.22,0,b.foe?1:0)}
+ const d=Math.sign(p.sw)||1;slash(b.x-d*90,y-u*4,b.x+d*70,y+u*26,8,.22,0,b.foe?1:0)}
 // It burns at full heat on its way out and lower on its way back, so it can still be caught.
 function burnOn(b,dt){
  if(!b.hot)return;if(b.stuck){b.hot=b.fire=0;return}b.hot+=((b.vy>0===!b.foe?.4:1)-b.hot)*Math.min(1,dt*6);
  if(!calm&&parts.length<220&&Math.random()<dt*(46+more(b)*20)){const F=fireOf(b),v=Math.random(),t=b.trail,i=(Math.random()*t.length*.22|0)*2;if(t.length>8)parts.push({x:t[i],y:t[i+1],vx:-b.vx*70+(Math.random()-.5)*110,vy:-b.vy*70+(Math.random()-.5)*110,l:.25+Math.random()*.4,c:v<.3?F.pale:v<.8?F.body:F.deep,r:2+Math.random()*3})}}
 // Where it strikes the wall, the fire runs outwards and turns every brick it reaches.
-let waves=[];const SPREAD=.2,reach=b=>44+17*more(b);
+let waves=[];const SPREAD=.2,reach=b=>(44+17*more(b))*(1+rel('spread')*.25);
 function singe(b){
  const F=fireOf(b),m=more(b);burst(b.x,b.y,F.body,12+m*5,1+m*.15);if(time-(b.sat||-9)<.22)return;
  b.sat=time;waves.push({x:b.x,y:b.y,r:reach(b),m,t:0,s:b.foe?1-seat():seat()});sfx.scorch(m);shake=Math.max(shake,.12+m*.04)}
@@ -134,7 +135,7 @@ function comet(g,b,R){
  if(m>2&&!calm)for(const[c,z]of[[F.body,1],[F.pale,.6]])for(let i=0;i<9;i++){const A=i/9*TAU+T*7,L=R*(1.9+.55*Math.sin(T*37+i*2.2))*z+R*.7,C=Math.cos(A),s=Math.sin(A),[X,y]=at(n-1),e=R*.42*z;pl(g,c,X+C*R-s*e,y+s*R+C*e,X+C*L-dx*R*.6,y+s*L-dy*R*.6,X+C*R+s*e,y+s*R-C*e)}}
 // A paddle swung hard enough drags fire behind it.
 function swoosh(g){
- const v=pad.sw||0,k=clamp((Math.abs(v)/HARD-.8)/.5,0,1);if(!k||calm||G.demo||duo&&duo.s[duo.turned].out)return;const F=own(),d=Math.sign(v),w=P(pad.w)>>1,X=P(pad.x)-d*w,y=P(padY());
+ const v=pad.sw||0,k=clamp((Math.abs(v)/hard()-.8)/.5,0,1);if(!k||calm||G.demo||duo&&duo.s[duo.turned].out)return;const F=own(),d=Math.sign(v),w=P(pad.w)>>1,X=P(pad.x)-d*w,y=P(padY());
  for(const[c,l,h]of[[F.deep,44,3.4],[F.body,30,2.4],[F.pale,17,1.4]])for(let i=0;i<4;i++){const z=l*k*(.6+.4*Math.sin(time*(31+i*7)+i*2));g.globalAlpha=.9;blade(g,X+d*6,y+1+i*2,X-d*z,y-2+i*3+Math.sin(time*40+i)*2,h*k,c)}g.globalAlpha=1}
 
 /* ---- Behind the menus ---- */

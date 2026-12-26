@@ -23,8 +23,8 @@ const closest=(x,y,n,far=1e9,skip)=>bricks.filter(b=>goal(b)&&!(skip&&skip.has(b
 const target=()=>foe&&!foe.out?foe:null;
 function bite(C,b,d,share=.01){
  if(b.hp<=0)return;
- if(b.kind==='boss'){if(C.ship<=0)return;const n=Math.max(1,Math.round(b.max*Math.min(share,C.ship)));C.ship-=n/b.max;hurt(b,n,true)}else burn(b,dmg()*d*(C.hit||1))}
-function jab(C,d){const F=target();if(!F||C.bud<=0)return;d=Math.min(d,C.bud);C.bud-=d;hitFoe(d);sparks(F.x,F.y,C.c,2)}
+ if(b.kind==='boss'){if(C.ship<=0)return;const n=Math.max(1,Math.round(b.max*Math.min(share*(C.up||1),C.ship)));C.ship-=n/b.max;hurt(b,n,true)}else burn(b,dmg()*d*(C.hit||1))}
+function jab(C,d){const F=target();if(!F||C.bud<=0)return;d=Math.min(d*(C.up||1),C.bud);C.bud-=d;hitFoe(d);sparks(F.x,F.y,C.c,2)}
 // Nanobots left behind on a brick: they eat it for a few seconds and may crawl over to the next one.
 function infect(b,t=3.6){if(b.hp>0&&!(b.rot>0)){b.rot=t;b.rq=.3;b.rs=duo?duo.turned:0}}
 function rotStep(dt){const me=duo?duo.turned:0;for(const b of bricks)if(b.rot>0&&b.hp>0&&b.rs===me){b.rot-=dt;if((b.rq-=dt)<=0){b.rq=.3;const t=b.rot;if(b.kind==='boss')hurt(b,Math.max(1,b.max*.004|0),true);else burn(b,dmg()*.7+b.max*.06,0,true);if(t>.8&&Math.random()<.24){const o=closest(b.x+b.w/2,b.y+b.h/2,1,52,new Set(bricks.filter(o=>o===b||o.rot>0)))[0];if(o)infect(o,t*.8)}}}}
@@ -64,15 +64,15 @@ const START={
   arts.push({k:'well',C,x:n>1?clamp(x+(i-1)*170,90,W-90):x,y:n>1&&i!==1?y+46:y,r:(n>1?98:135)*(C.big||1),t:0,q:0,life:2.8,pop:1,l:.2});if(!i)sfx.hole()},
  twin(C){arts.push({k:'twin',C,s:0,x:clamp(pad.x,80,W-80),y:padY()-66,t:0,w:duo?80:96,q:.5,life:duo?7.5:11});sfx.twin()}};
 function send(a,b,u,max){
- const cut=duo?.68:1,cap=CAP[b||max?'mix':a],C={k:a,b,max,mix:!!(b||max),c:POW[a].c,c2:b||max?huesOf({a,b})[1]:null,bud:cap[0]*cut,ship:cap[1]},n=b==='twin'?3:1;C.nano=b==='nano';if(u)charm(C,u);if(max)SOLO[a].go(C);else if(C.nano&&SWARM[a])SWARM[a](C);else for(let i=0;i<n;i++)START[a](C,i,n)}
+ const cut=duo?.68:1,cap=CAP[b||max?'mix':a],C={k:a,b,max,mix:!!(b||max),c:POW[a].c,c2:b||max?huesOf({a,b})[1]:null,bud:cap[0]*cut,ship:cap[1]},n=b==='twin'?3:1;C.nano=b==='nano';if(u)charm(C,u);if(rel('might')){C.up=1+rel('might')*.25;C.bud*=C.up;C.ship*=C.up;C.hit=(C.hit||1)*C.up}if(max)SOLO[a].go(C);else if(C.nano&&SWARM[a])SWARM[a](C);else for(let i=0;i<n;i++)START[a](C,i,n)}
 for(const k of['drake','saw','volt','twin'])FIRE[k]=()=>{send(k,null);buzz([20,30,120])};
 // The two worn weapons slam together: play stops for a moment, the name is cut in, and out it comes.
 function fuse(){
  const m=mixOf(G.mods),s=shipOf(),u=G.power||G.perk;if(!m||mode!=='play'||clearT||cutin||arrive||halted()||duo&&duo.wait>0)return;
  if(G.mixed||s&&s.away){sfx.no();return}
- G.mixed=true;versus=null;cutin={t:0,mix:m,s:duo?duo.turned:0,u:u&&u.id};sfx.mix();buzz([30,30,30,30,260]);jolt2=.5;send(m.a,m.b,u&&u.id,!m.b);save();ui();if(duo)duoUi()}
+ if(rel('encore')&&!G.enc)G.enc=true;else G.mixed=true;versus=null;cutin={t:0,mix:m,s:duo?duo.turned:0,u:u&&u.id};sfx.mix();buzz([30,30,30,30,260]);jolt2=.5;send(m.a,m.b,u&&u.id,!m.b);save();ui();if(duo)duoUi()}
 // The button, its two colours the two weapons'. S: a seat in a two-player match.
-const mixButton=S=>{const m=mixOf(S?S.mods:G.mods);if(!m)return'';const[c,d]=huesOf(m);return`<button class="${S?'sq ':'slot on '}ab mix" ${S?`data-d="${S.i}2"`:'data-a="2"'} tabindex="-1" aria-label="${m.n}" style="--c:${c};--c2:${d}">${icon(POW[m.a].p)}${m.b?icon(POW[m.b].p):''}${S?'':`<b>${m.n}</b>`}</button>`};
+const mixButton=S=>{const m=mixOf(S?S.mods:G.mods);if(!m)return'';const[c,d]=huesOf(m);return`<button class="${S?'sq ':'slot on '}ab mix" ${S?`data-d="${S.i}2"`:'data-a="2"'} tabindex="-1" aria-label="${m.n}${!S&&rel('encore')&&!G.mixed?`, ${G.enc?1:2} left`:''}" style="--c:${c};--c2:${d}">${icon(POW[m.a].p)}${m.b?icon(POW[m.b].p):''}${S?'':`<b>${m.n}</b>${rel('encore')?`<i class="${G.mixed?'':G.enc?'one':'two'}"></i>`:''}`}</button>`};
 // Whatever small power-up is in effect gets fused in as well.
 const CHARM={wide:'GIANT',net:'GUARDIAN',slow:'FROZEN',heavy:'HEAVY',seek:'HUNTING'};
 function charm(C,u){

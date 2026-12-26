@@ -17,6 +17,7 @@ const PUSH=up=>duo?3.2:shipOf()?up?5:30*grit(2,1):up?6:9*grit(2.6,1);
 function layWall(){
  const l=bricks.filter(b=>b.kind!=='boss'),boss=!!shipOf(),r=rngOf((G.seed|0)+G.floor*271);bolts=[];
  if(!duo)for(const b of l)if(canHold(b)&&r()<(boss?grit(.35,.65):Math.min(.28,(G.floor-1)*.025)))b.side=1;
+ if(!duo&&rel('home'))l.filter(b=>canHold(b)&&b.side!==1).map(b=>[b.y*10+r()*400,b]).sort((a,b)=>b[0]-a[0]).slice(0,rel('home')*3).forEach(([,b])=>b.side=0);
  const top=Math.min(...l.map(b=>b.y)),bot=Math.max(...l.map(b=>b.y+b.h));
  turf={y:0,v:0,kick:0,back:0,bal:0,near:0,far:0,q:0,g:3,n:Math.max(6,l.filter(canHold).length),up:Math.max(40,top-topLine()),dn:Math.max(80,lowLine()-bot),t:[2.2,2.8],crushed:[0,0]}}
 
@@ -48,10 +49,10 @@ function shoot(b){
  else if(s)rocks.push({x,y:b.y+b.h+4,vx:clamp((pad.x-x)*.3,-110,110),vy:150+G.floor*4,r:8,a:0,big:false,sol:1});
  else{const t=opponent();bolts.push({x,y:b.y-6,vx:t?clamp((t.x-x)/Math.max(.25,(b.y-t.y)/440)*.85,-300,300):0,vy:-440})}}
 // A gun-brick shoots at both sides until someone takes it.
-function gun(b){b.cd=b.side===undefined?4.5+Math.random()*5:2.4+Math.random()*1.6;if(b.side===undefined)rockFrom(b,false);else shoot(b)}
+function gun(b){b.cd=b.side===undefined?4.5+Math.random()*5:(2.4+Math.random()*1.6)/(b.side?1:1+rel('guns')*.4);if(b.side===undefined)rockFrom(b,false);else shoot(b)}
 function volleys(dt){
  for(const s of[0,1]){
-  if((turf.t[s]-=dt)<=0){const l=bricks.filter(b=>heldBy(b,s)&&b.kind==='brick');turf.t[s]=((duo?3.6:2.9)+Math.random()*.8)*(s?grit(1.8,1):1);
+  if((turf.t[s]-=dt)<=0){const l=bricks.filter(b=>heldBy(b,s)&&b.kind==='brick');turf.t[s]=((duo?3.6:2.9)+Math.random()*.8)*(s?grit(1.8,1):1/(1+rel('guns')*.4));
    for(let n=l.length?Math.min(s&&shipOf()?2:4,1+(l.length/5|0)):0;n>0&&l.length;n--)l.splice(Math.random()*l.length|0,1)[0].aim=.42+n*.07}}
  for(const b of bricks)if(b.aim>0&&(b.aim-=dt)<=0&&b.hp>0&&b.side!==undefined)shoot(b);
  for(const o of bolts){
@@ -79,7 +80,7 @@ function wallStep(dt){
  if(T.back>0){T.back-=dt;T.near=T.far=0;slide1(bricks.filter(b=>b.kind!=='boss'),-T.y*Math.min(1,dt*8));return}
  let a=0,z=0,top=1e9,bot=-1e9;for(const b of l){top=Math.min(top,b.y);bot=Math.max(bot,b.y+b.h);if(canHold(b)){const w=b.kind==='turret'?2:1;if(b.side===0)a+=w;else if(b.side===1)z+=w}}
  const hi=topLine(),lo=lowLine(),hot=1+Math.min(1.4,roundT/40);T.bal=clamp((a-z)/(T.n*.45),-1,1);
- const p=Math.sign(T.bal)*Math.pow(Math.abs(T.bal),.7);const q=PUSH(p>0);let v=p>0?-p*T.up/q:-p*T.dn/q;v*=hot;if(!duo&&!s)v+=T.dn/q*(.015+Math.min(20,G.floor)*.0015);if(still)v=0;
+ const p=Math.sign(T.bal)*Math.pow(Math.abs(T.bal),.7);const q=PUSH(p>0);let v=p>0?-p*T.up/q:-p*T.dn/q;v*=hot;if(!duo&&!s)v+=T.dn/q*(.015+Math.min(20,G.floor)*.0015);if(v<0)v*=1+rel('push')*.3;else v*=1-rel('hold')*.25;if(still)v=0;
  T.v+=(v-T.v)*Math.min(1,dt*2.2);let k=still?0:T.kick*Math.min(1,dt*5);T.kick-=k;
  if(k<0&&top+k<hi+26||k>0&&bot+k>lo-40)k=T.kick=0;
  slide1(bricks.filter(b=>b.kind!=='boss'),T.v*dt+k);top+=T.v*dt+k;bot+=T.v*dt+k;
@@ -93,7 +94,7 @@ function crush(by,l,edge){
  bolts=[];stopT=.16;ppu.wave=12;sfx.crush();buzz([90,30,160]);shake=Math.max(shake,.7);
  for(let i=0;i<5;i++)slash(20,y+(Math.random()-.5)*50,W-20,y+(Math.random()-.5)*50,8,.4,i*.04,by);for(let i=0;i<6;i++)rings.push({x:W*(i+.5)/6,y,r:70,l:.36,m:.36});
  if(duo){const d=22+16*m;tags.push({s:'CRUSHED',x:W/2,y:by?H*.66:H*.34,t:0,big:1,r:!by});harm(1-by,d);jolt(.8);return}
- if(!by){tags.push({s:s?'RAMMED':'CRUSH',x:W/2,y:H*.4,t:0,big:1});G.score+=400*tierOf(G.floor);if(s){hurt(s,Math.ceil(s.max*(.07+.07*m)),true);if(s.hp>0){s.hack=1.4;s.act=null;sfx.roar(s.k)}}else{foe.stun=1.3;foe.safe=1.3;hitFoe(20+18*m)}return}
+ if(!by){const k=1+rel('ram')*.4;if(rel('thief')&&!stole&&G.lives<5){stole=true;G.lives++;sfx.relic();save();ui();say(`${G.lives} lives left`,{hearts:G.lives,c:'#9cc8ff'})}tags.push({s:s?'RAMMED':'CRUSH',x:W/2,y:H*.4,t:0,big:1});G.score+=400*tierOf(G.floor);if(s){hurt(s,Math.ceil(s.max*(.07+.07*m)*k),true);if(s.hp>0){s.hack=1.4;s.act=null;sfx.roar(s.k)}}else{foe.stun=1.3;foe.safe=1.3;hitFoe((20+18*m)*k)}return}
  if(G.demo)return;
  tags.push({s:'CRUSHED',x:W/2,y:H*.6,t:0,big:1,r:true,flat:1});pad.hurt=Math.max(pad.hurt,2.5);G.lives--;combo=0;muffle=.9;jolt(1);sfx.lose();save();ui();
  if(G.lives<=0)over();else say(`${G.lives} ${G.lives===1?'life':'lives'} left`,{hearts:G.lives,c:'#9cc8ff'})}

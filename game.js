@@ -41,17 +41,49 @@ const HOLD=30,POW={
  heavy:{n:'HEAVY BALL',from:1,c:'#4d8bff',v:[1,2,4,6,9],p:'M9 8a3 3 0 1 1 6 0M7 8H17L20 20H4Z'},
  seek:{n:'MAGNET',from:2,c:'#ff5040',v:[.8,1.1,1.6,2.2,3],p:'M20 4H11a8 8 0 0 0 0 16H20V15H11a3 3 0 0 1 0-6H20ZM16 4V9M16 15V20'}};
 const MODS=Object.keys(POW).filter(k=>POW[k].mod),UPS=Object.keys(POW).filter(k=>!POW[k].mod);
+// Upgrades: one is picked after every section and lasts the whole run. f: the part of the fight it belongs to; no two cards
+// on offer share one. big: the strong kind, which a kaiju leaves behind and which is rare anywhere else. need: when it is any use.
 const REL={
- heart:{n:'SPARE HEART',d:'Gain one life now.',max:9,p:'M12 20C4 14 3 10 4 7C6 3 10 4 12 7C14 4 18 3 20 7C21 10 20 14 12 20Z'},
- oak:{n:'LONG REACH',d:'Your paddle is 12% longer for the whole run.',max:4,p:POW.wide.p},
- core:{n:'STEEL CORE',d:'Balls hit for 1 extra damage for the whole run.',max:4,p:POW.heavy.p},
- nose:{n:'NIGHT SIGHT',d:'Bricks hiding something are marked.',max:1,p:'M2 12C7 5 17 5 22 12C17 19 7 19 2 12ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'},
- vein:{n:'BLACK MARKET',d:'One more hidden power-up in sections without a kaiju.',max:3,p:'M12 3L20 9L12 21L4 9ZM4 9H20M9 9L12 21L15 9'},
- luck:{n:'LUCKY CHARM',d:'Power-ups are 25% more likely to be a tier higher.',max:3,p:'M12 3L15 9L21 10L16.500 14L18 21L12 17.500L6 21L7.500 14L3 10L9 9Z'},
- fuse:{n:'SHORT FUSE',d:'Broken bricks have 8% more chance to explode.',max:3,p:'M4 15a6 6 0 1 0 12 0a6 6 0 1 0-12 0M14 10L17 7C18 4 20 6 21 3'},
- hat:{n:'SHADOW CLOAK',d:'Enemy shots no longer damage your paddle.',max:1,p:'M12 3L6 9L3 21H21L18 9ZM12 11V21'},
- wind:{n:'SECOND WIND',d:'The first ball you drop in each section bounces back.',max:1,p:'M3 9H14a3 3 0 1 0-3-3M3 14H18a3 3 0 1 1-3 3M3 19H9'},
- kit:{n:'NINJA TOOLS',d:'Start every section with a power-up.',max:1,p:'M3 9H21V20H3ZM8 9V5H16V9M3 14H21'}};
+ spark:{f:'fire',n:'DRY TINDER',d:'Fireballs light with a softer swing.',max:2,p:'M4 21L14 11M14 11C11 8 15 6 14 2C19 5 21 8 18 11C17 12 15 12 14 11Z'},
+ spread:{f:'fire',n:'WILDFIRE',d:'Fireballs turn a 25% wider ring of bricks.',max:3,p:'M12 3C17 8 18 11 16 14A4.500 4.500 0 0 1 8 14C7 11 10 10 10 7C11 8 12 6 12 3ZM3 14C4 20 8 22 12 22S20 20 21 14'},
+ white:{f:'fire',n:'WHITE HEAT',d:'Every step of a BLAZE hits 50% harder.',max:2,p:'M12 2C18 8 20 12 19 16A7 7 0 0 1 5 16C4 12 8 10 9 6C11 8 12 5 12 2ZM12 12C14 14 15 16 14 18A2.500 2.500 0 0 1 10 18C9 16 12 15 12 12Z'},
+ slow:{f:'fire',n:'SLOW BURN',d:'Each BLAZE survives one soft touch.',max:1,p:'M8 21V12H16V21M12 12V9M12 9C8 7 12 5 12 2C16 5 16 7 12 9ZM4 21H20'},
+ flash:{f:'fire',big:1,n:'FLASHPOINT',d:'Your first fireball already counts as two.',max:1,p:'M12 2L14 8L20 5L17 11L22 14L16 15L17 21L12 17L7 21L8 15L2 14L7 11L4 5L10 8Z'},
+ ripo:{f:'blade',big:1,n:'FLAME COUNTER',d:'Every COUNTER sends the ball back on fire.',max:1,p:'M3 8H14A6 6 0 0 1 14 20H8M7 4L3 8L7 12'},
+ crit:{f:'blade',n:'KILLER EDGE',d:'CRITICAL hits do 50% more damage.',max:2,p:'M3 21L17 3H21V7L7 21ZM12 10L15 13'},
+ sweet:{f:'blade',n:'SWEET SPOT',d:'The CRITICAL spot on your paddle is 50% wider.',max:3,p:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 11V13'},
+ blades:{f:'blade',n:'EXTRA BLADES',d:'Every strike throws 2 more shuriken.',max:2,p:'M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10Z'},
+ push:{f:'wall',n:'WAR MACHINE',d:'Your bricks push the wall 30% harder.',max:3,p:'M3 14H21V20H3ZM9 14V20M15 14V20M12 11V2M8 6L12 2L16 6'},
+ hold:{f:'wall',n:'ANCHOR',d:'The wall comes down on you 25% slower.',max:2,p:'M12 8V21M9 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0M7 12H17M4 14C4 19 8 21 12 21S20 19 20 14'},
+ guns:{f:'wall',n:'FIRING LINE',d:'Your bricks shoot 40% more often.',max:3,p:'M2 15H10V21H2ZM14 15H22V21H14ZM6 12V4M3 7L6 4L9 7M18 12V4M15 7L18 4L21 7'},
+ home:{f:'wall',n:'HOME TURF',d:'Start every section holding 3 more bricks.',max:3,p:'M3 16H21V21H3ZM9 16V21M15 16V21M12 16V3L20 6L12 9'},
+ ram:{f:'wall',n:'WRECKING BALL',d:'Every CRUSH does 40% more damage.',max:2,p:'M21 2L15 9M5 15a6 6 0 1 0 12 0a6 6 0 1 0-12 0M9 13C9 12 10 11 11 11'},
+ domino:{f:'wall',big:1,n:'DOMINO',d:'Every brick you break turns the ones beside it.',max:1,p:'M2 7H8V20H2ZM11 8L17 6L21 18L15 20ZM5 11V12'},
+ clock:{f:'arms',n:'OVERCLOCK',d:'Your weapons recharge 15% faster.',max:3,need:()=>G.mods.some(timed),p:'M4 13a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 8V13L16 15M9 2H15'},
+ scrap:{f:'arms',n:'SCAVENGER',d:'Each brick you break takes half a second off your recharge.',max:2,need:()=>G.mods.some(timed),p:'M13 2L6 13H11L10 22L18 10H13ZM2 6H5M2 18H5M19 5H22M19 18H22'},
+ might:{f:'arms',n:'WARHEADS',d:'Your weapons hit 25% harder.',max:3,need:()=>G.mods.length,p:'M12 2C16 6 16 10 16 15H8C8 10 8 6 12 2ZM8 13L4 19H8M16 13L20 19H16M10 18V22M14 18V22'},
+ encore:{f:'arms',big:1,n:'ENCORE',d:()=>`Use ${mixOf(G.mods).n} twice every stage.`,max:1,need:()=>G.mods.length,p:'M4 9A8 8 0 0 1 19 7M19 2V7H14M20 15A8 8 0 0 1 5 17M5 22V17H10'},
+ hunt:{f:'kaiju',n:'KAIJU HUNTER',d:'You do 20% more damage to kaiju.',max:3,p:'M5 3C6 10 5 15 2 21M12 2C13 10 12 16 9 22M19 3C20 10 19 15 16 21'},
+ brace:{f:'kaiju',big:1,n:'UNSHAKEN',d:'The first special attack a kaiju lands costs no heart.',max:1,p:'M12 2L20 5V12C20 17 16 20 12 22C8 20 4 17 4 12V5ZM8 12L11 15L16 9'},
+ rush:{f:'over',n:'ADRENALINE',d:'OVERDRIVE charges 30% faster.',max:3,p:'M2 13H7L10 5L14 20L17 13H22'},
+ red:{f:'over',n:'REDLINE',d:'OVERDRIVE lasts 35% longer.',max:2,p:'M3 18A9 9 0 1 1 21 18M12 18L17 9M6 13L8 14M12 8V10'},
+ first:{f:'rival',n:'FIRST BLOOD',d:'Rivals start every section with 12% less health.',max:3,p:'M3 5H21V10H3ZM14 5V10M12 13V22M8 18L12 22L16 18'},
+ stun:{f:'rival',n:'CONCUSSION',d:'Rivals stay stunned longer when you score on them.',max:2,p:'M12 2L14 7H19L15 10L17 15L12 12L7 15L9 10L5 7H10ZM3 17C8 22 16 22 21 17'},
+ core:{f:'ball',n:'STEEL CORE',d:'Your balls hit for 1 extra damage.',max:4,p:POW.heavy.p},
+ pair:{f:'ball',big:1,n:'DOUBLE SERVE',d:'Start every section with two balls.',max:1,p:'M2 9a4.500 4.500 0 1 0 9 0a4.500 4.500 0 1 0-9 0M13 9a4.500 4.500 0 1 0 9 0a4.500 4.500 0 1 0-9 0M4 20H20'},
+ heart:{f:'life',n:'SPARE HEART',d:'Gain one heart now.',max:9,p:'M12 20C4 14 3 10 4 7C6 3 10 4 12 7C14 4 18 3 20 7C21 10 20 14 12 20Z'},
+ wind:{f:'life',n:'SECOND WIND',d:'The first ball you drop in each section bounces back.',max:1,p:'M3 9H14a3 3 0 1 0-3-3M3 14H18a3 3 0 1 1-3 3M3 19H9'},
+ thief:{f:'life',big:1,n:'HEART THIEF',d:'The first CRUSH of each section wins back a lost heart.',max:1,p:'M12 22C5 17 4 14 5 11C7 8 10 9 12 11C14 9 17 8 19 11C20 14 19 17 12 22ZM12 7V2M9 4L12 1L15 4'},
+ last:{f:'life',big:1,n:'LAST STAND',d:'On your last heart, your balls hit twice as hard.',max:1,p:'M12 20C4 14 3 10 4 7C6 3 10 4 12 7C14 4 18 3 20 7C21 10 20 14 12 20ZM12 7L9 11L14 13L12 17'},
+ oak:{f:'pad',n:'LONG REACH',d:'Your paddle is 12% longer.',max:4,p:POW.wide.p},
+ hat:{f:'pad',n:'SHADOW CLOAK',d:'Enemy shots no longer damage your paddle.',max:1,p:'M12 3L6 9L3 21H21L18 9ZM12 11V21'},
+ kit:{f:'tool',n:'NINJA TOOLS',d:'Start every section with a power-up.',max:1,p:'M3 9H21V20H3ZM8 9V5H16V9M3 14H21'},
+ extra:{f:'tool',n:'OVERTIME',d:'Power-ups last 10 seconds longer.',max:2,p:'M5 14a7 7 0 1 0 14 0a7 7 0 1 0-14 0M10 2H14M12 2V7M9 14H15M12 11V17'},
+ vein:{f:'tool',n:'BLACK MARKET',d:'One more hidden power-up in sections without a kaiju.',max:2,p:'M12 3L20 9L12 21L4 9ZM4 9H20M9 9L12 21L15 9'}};
+// Upgrades that are gone turn into the ones that took their place, in runs saved before.
+const WAS={nose:'spark',luck:'extra',fuse:'domino'},timed=k=>POW[k].cd>0&&POW[k].cd<900;
+const relsOf=l=>{const o={};for(const[k,n]of Object.entries(l||{})){const q=REL[k]?k:WAS[k];if(q&&n>0)o[q]=Math.min(REL[q].max,(o[q]||0)+(n|0))}return o};
+const relName=(k,n)=>REL[k].n+(n<2?'':k==='heart'?' ×'+n:' '+ROM[n]);
 
 /* ---- Saves and sound ---- */
 // Storage keys keep the game's first name so existing runs and best scores still load.
@@ -77,13 +109,13 @@ async function sync(){
 /* ---- State ---- */
 const rngOf=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 let cuts=[],slashes=[],whips=[],tags=[],doom=[],charge=3,stopT=0,cutin=null,autoT=0;
-let G,mode='title',bricks=[],balls=[],drops=[],rocks=[],parts=[],rings=[],booms=[],pad,time=0,shake=0,clearT=0,combo=0,windUsed=false,roundT=0,keys={},ease=1,heat=0,fever=false,muffle=0,total=1;
-const fresh=()=>({floor:1,lives:5,score:0,rel:{},mods:[],found:[],got:-1,power:null,cd:{},kills:0,mixed:false,seed:Math.random()*2**31|0,demo:false});
+let G,mode='title',bricks=[],balls=[],drops=[],rocks=[],parts=[],rings=[],booms=[],pad,time=0,shake=0,clearT=0,combo=0,windUsed=false,stole=false,roundT=0,keys={},ease=1,heat=0,fever=false,muffle=0,total=1;
+const fresh=()=>({floor:1,lives:5,score:0,rel:{},mods:[],found:[],got:-1,power:null,cd:{},kills:0,mixed:false,enc:false,seed:Math.random()*2**31|0,demo:false});
 const rel=k=>G.rel[k]||0,cave=()=>CAVES[caveOf(G.floor)];
 // The power-up in effect. In a two-player match G.perk is the one picked at the start, back whenever a caught one ends.
 const pw=id=>{const u=G.power||G.perk;return u&&u.id===id?POW[id].v[u.t-1]:0};
 const block=()=>G.floor-1>>2,padY=()=>H-50;
-const dmg=()=>1+G.kills+rel('core')+pw('heavy');
+const dmg=()=>1+G.kills+rel('core')+pw('heavy'),punch=()=>rel('last')&&G.lives===1?2:1;
 const padW=()=>112*grit(1.45,1)*(1+rel('oak')*.12)*(1+pw('wide')/100)*(pad.hurt>0?grit(.8,.6):1);
 // Runs lost in a row without getting far: each one makes the next a little easier, and every floor cleared takes one off.
 let mercy=clamp(+mem.get('mercy')||0,0,5);const forgive=d=>{if(G.demo||duo)return;mercy=clamp(mercy+d,0,5);mem.set('mercy',mercy)};
@@ -94,11 +126,11 @@ const speed=()=>Math.min(800,530+G.floor*15)*grit(.62,1)*(H/860)*(1+Math.min(.3,
 
 function makePower(r){
  const t=tierOf(G.floor),ids=UPS.filter(k=>POW[k].from<=t);
- return{id:ids[r()*ids.length|0],t:Math.min(5,t+(r()<.1+rel('luck')*.25?1:0))}}
+ return{id:ids[r()*ids.length|0],t:Math.min(5,t+(r()<.1?1:0))}}
 // next: a floor the player has just moved on to, not one reloaded from a save.
 function build(next){
  const f=G.floor,r=rngOf(G.seed+f*7919),c=caveOf(f),boss=f%4===0;
- bricks=[];drops=[];rocks=[];booms=[];rings=[];waves=[];roundT=0;clearT=0;combo=0;windUsed=false;rally=0;versus=null;lag=1;foe=boss?null:newFoe();clearKaiju();
+ bricks=[];drops=[];rocks=[];booms=[];rings=[];waves=[];roundT=0;clearT=0;combo=0;windUsed=stole=braced=false;rally=0;versus=null;lag=1;foe=boss?null:newFoe();clearKaiju();
  const rows=boss?3:Math.min(7,4+Math.floor(f/4)),top=boss?300:Math.round(H*.2),k=r()*7|0,ph=r()*6;
  const noise=Array.from({length:rows*5},()=>r()<.68);
  const mask=[(x,y)=>true,(x,y)=>(x+y)%2===0||y%3===0,(x,y)=>x>=y/rows*(HALF-.5)-.3,(x,y)=>x!==2||y%3===0,(x,y)=>noise[y*5+x],
@@ -122,14 +154,14 @@ function build(next){
  layWall();total=bricks.reduce((a,b)=>a+(b.kind==='iron'?0:b.hp),0);heat=0;fever=false;cuts=[];slashes=[];whips=[];tags=[];doom=[];cutin=null;charge=3;ppu.mos=12;if(!G.demo)wipe();if(mode!=='prize')M.want=G.demo?TITLE:songOf(f);
  pad={x:pad?pad.x:W/2,v:0,w:112,hurt:0,bob:0};pad.w=padW();
  if(rel('kit')&&(next||!G.power)&&!G.demo){const had=G.power&&G.power.id;let o;do o=makePower(Math.random);while(o.id===had);G.power=lit(o)}
- const cold=arm();serve();save();theme();ui();if(cold)for(const b of $('mods').querySelectorAll('.ab'))b.classList.add('rdy')}
+ const cold=arm();serve();if(rel('pair')&&!G.demo)balls.push({...balls[0],trail:[]});save();theme();ui();if(cold)for(const b of $('mods').querySelectorAll('.ab'))b.classList.add('rdy')}
 // There are only two things to do: move the paddle, and tap. So the ball launches by itself.
 function serve(){balls=[{x:pad.x,y:0,vx:0,vy:-1,stuck:true,wait:G.floor%4===0?.9:G.floor===1?2.2:1.6,idle:0,trail:[]}]}
-function save(){if(!G.demo&&!duo)mem.set('run',{floor:G.floor,lives:G.lives,score:G.score,rel:G.rel,mods:G.mods,found:G.found,got:G.got,power:G.power,cd:G.cd,kills:G.kills,mixed:G.mixed,seed:G.seed})}
+function save(){if(!G.demo&&!duo)mem.set('run',{floor:G.floor,lives:G.lives,score:G.score,rel:G.rel,mods:G.mods,found:G.found,got:G.got,power:G.power,cd:G.cd,kills:G.kills,mixed:G.mixed,enc:G.enc,seed:G.seed})}
 function record(){if(G.demo||duo)return;best={floor:Math.max(best.floor,G.floor),score:Math.max(best.score,G.score)};mem.set('best',best)}
 
 /* ---- Power-ups ---- */
-const lit=o=>({...o,left:HOLD,saves:o.id==='net'?POW.net.v[o.t-1]:0});
+const lit=o=>({...o,left:HOLD+rel('extra')*10,of:HOLD+rel('extra')*10,saves:o.id==='net'?POW.net.v[o.t-1]:0});
 function gain(o){
  if(G.demo)return;const p=POW[o.id];
  if(o.mod){G.found.push(o.id);G.got=block();stopT=.12;shout(p.n,.6);sfx.mod();say(`${p.n} module caught`,{h:p.n,s:'Module caught',c:p.c,p:p.p});buzz([30,30,60])}
@@ -146,23 +178,27 @@ function boom(x,y,r,d,delay=0){booms.push({x,y,r,d,t:delay,s:duo?duo.turned:0})}
 const live=b=>b.hp>0,goal=b=>b.hp>0&&b.kind!=='iron';
 // soft: steady damage from a weapon, without a knock for every tick.
 function hurt(b,d,soft){
- if(b.hp<=0)return;b.flash=soft?.05:.12;const cx=b.x+b.w/2,cy=b.y+b.h/2;
+ if(b.hp<=0)return;if(b.kind==='boss'&&rel('hunt'))d=Math.floor(d*(1+rel('hunt')*.2)+Math.random());b.flash=soft?.05:.12;const cx=b.x+b.w/2,cy=b.y+b.h/2;
  if(b.kind==='iron'){sfx.iron();return}
  const col=tint(b);b.hp-=d;
  if(b.hp>0){if(!soft){chips(cx,cy,col,3,90);sfx.hit(b)}take(b,seat());return}
  b.hp=0;combo++;G.score+=(b.kind==='boss'?2000*tierOf(G.floor):10*b.max)*Math.min(5,1+(combo/8|0))*(fever?2:1);
  chips(cx,cy,col,b.kind==='boss'?90:5);sparks(cx,cy,'#ffffff',3);charge=Math.min(3,charge+.1);if(b.kind!=='boss'&&cuts.length<40)cuts.push({x:b.x,y:b.y,col,kind:b.kind,k:Math.random()<.5?-1:1,t:0});burst(cx,cy,col,fever?22:11);ppu.wave=Math.min(3,ppu.wave+.5);
- if(!fever&&!G.demo&&!duo&&b.kind!=='boss'&&(heat+=.036)>=1)overdrive();
+ if(!fever&&!G.demo&&!duo&&b.kind!=='boss'&&(heat+=.036*(1+rel('rush')*.3))>=1)overdrive();
  const w={8:'SWIFT',16:'SILENT',28:'LETHAL',45:'PHANTOM'}[combo];if(w&&!G.demo){tags=tags.filter(t=>!t.w);tags.push({s:w,x:W/2,y:H*(duo?.74:.56),t:0,big:1,w:1})}
  if(b.kind!=='boss'){sfx.brk(b);hitFoe(38*b.max/total)}
  if(b.kind==='tnt')boom(cx,cy,84,dmg()+1,.06);
- else if(b.kind==='brick'&&Math.random()<rel('fuse')*.08)boom(cx,cy,70,dmg(),.05);
+ if(b.kind!=='boss')spoil(b);
  if(b.hide){drops.push({x:cx,y:cy,o:b.hide,vy:-80,s:duo?duo.turned:0});if(b.hide.mod&&!G.demo){tags.push({s:'MODULE',x:cx,y:cy,t:0});sfx.relic()}}
- if(b.kind==='boss'){shake=1;stopT=.22;ease=0;G.kills++;G.mixed=false;fell(b);for(let i=0;i<7;i++)slash(b.x-60,b.y+Math.random()*b.h,b.x+b.w+60,b.y+Math.random()*b.h,9,.5,i*.05);sfx.ship();for(let i=0;i<12;i++)boom(b.x+Math.random()*b.w,b.y+Math.random()*b.h,60,0,i*.09);burst(cx,cy,LILA,140,2.4);ppu.wave=12;bricks.forEach(o=>{if(o.hp>0){o.hp=0;chips(o.x+31,o.y+14,tint(o),4);if(o.hide)drops.push({x:o.x+31,y:o.y,o:o.hide,vy:-60})}})}
+ if(b.kind==='boss'){shake=1;stopT=.22;ease=0;G.kills++;G.mixed=G.enc=false;fell(b);for(let i=0;i<7;i++)slash(b.x-60,b.y+Math.random()*b.h,b.x+b.w+60,b.y+Math.random()*b.h,9,.5,i*.05);sfx.ship();for(let i=0;i<12;i++)boom(b.x+Math.random()*b.w,b.y+Math.random()*b.h,60,0,i*.09);burst(cx,cy,LILA,140,2.4);ppu.wave=12;bricks.forEach(o=>{if(o.hp>0){o.hp=0;chips(o.x+31,o.y+14,tint(o),4);if(o.hide)drops.push({x:o.x+31,y:o.y,o:o.hide,vy:-60})}})}
  $('score').textContent=G.score.toLocaleString()}
+// What breaking a brick is worth besides: its neighbours turn, and the weapons recharge a little.
+function spoil(b){
+ if(rel('domino'))for(const o of bricks)if(o!==b&&Math.abs(o.y-b.y)<2&&Math.abs(Math.abs(o.x-b.x)-PX)<4)take(o,seat());
+ if(rel('scrap'))for(const k of G.mods)if(timed(k)&&G.cd[k]>0)G.cd[k]=Math.max(.01,G.cd[k]-rel('scrap')*.5)}
 function gap(b,x,y){return Math.hypot(x-clamp(x,b.x,b.x+b.w),y-clamp(y,b.y,b.y+b.h))}
 function ballHit(b,br){
- const crit=b.crit&&br.kind!=='iron',d=dmg()*(1+(crit?2:0)+(b.hot?1+more(b):0)),x=b.x,y=b.y;b.idle=0;if(b.hot)singe(b);if(br.kind==='boss'){if(time-(b.bt||-9)<.12)return;b.bt=time}if(crit){b.crit=false;const a=Math.random()*3;slash(x-Math.cos(a)*80,y-Math.sin(a)*80,x+Math.cos(a)*80,y+Math.sin(a)*80,8,.26);tags.push({s:'CRITICAL',x,y:y+34,t:0});stopT=.05;shake=Math.max(shake,.16);sfx.crit()}hurt(br,armour(br,crit||b.hot?d:tame(br,d)))}
+ const crit=b.crit&&br.kind!=='iron',d=Math.ceil(dmg()*punch()*(1+(crit?2+rel('crit')*1.5:0)+(b.hot?1+more(b)*(1+rel('white')*.5):0))),x=b.x,y=b.y;b.idle=0;if(b.hot)singe(b);if(br.kind==='boss'){if(time-(b.bt||-9)<.12)return;b.bt=time}if(crit){b.crit=false;const a=Math.random()*3;slash(x-Math.cos(a)*80,y-Math.sin(a)*80,x+Math.cos(a)*80,y+Math.sin(a)*80,8,.26);tags.push({s:'CRITICAL',x,y:y+34,t:0});stopT=.05;shake=Math.max(shake,.16);sfx.crit()}hurt(br,armour(br,crit||b.hot?d:tame(br,d)))}
 
 /* ---- Step ---- */
 // Turn a ball towards the nearest of a list of bricks, by at most `most` radians.
@@ -196,7 +232,7 @@ function moveBall(b,dt){
   if(b.foe)paint(b,R);else if(knock(b,R))bump=true;
   const py=padY();
   if(b.vy>0&&b.y+R>=py&&b.y<py+12&&Math.abs(b.x-pad.x)<pad.w/2+R*.7){
-   const a=clamp((b.x-pad.x)/(pad.w/2),-1,1)*1.08;b.vx=Math.sin(a);b.vy=-Math.cos(a);b.y=py-R;pad.bob=.15;combo=0;if(Math.abs(b.x-pad.x)<pad.w*.12){b.crit=true;ring(b.x,py,60,'#ffffff');sfx.edge()}sfx.plank();sparks(b.x,py,'#ffffff',3);const back=b.foe;b.foe=false;kindle(b,pad,py);
+   const a=clamp((b.x-pad.x)/(pad.w/2),-1,1)*1.08;b.vx=Math.sin(a);b.vy=-Math.cos(a);b.y=py-R;pad.bob=.15;combo=0;if(Math.abs(b.x-pad.x)<pad.w*.12*(1+rel('sweet')*.5)){b.crit=true;ring(b.x,py,60,'#ffffff');sfx.edge()}sfx.plank();sparks(b.x,py,'#ffffff',3);const back=b.foe;b.foe=false;kindle(b,pad,py,back&&rel('ripo'));
    if(back){b.crit=true;rally++;G.score+=25;tags.push({s:'COUNTER',x:b.x,y:py-44,t:0});ring(b.x,py,80,LILA);shove(0,.07)}}
   if(b.y>H-12-R&&b.vy>0){
    const net=G.power&&G.power.id==='net'?G.power:null;
@@ -215,7 +251,7 @@ function strike(free){
  if(!free){for(const b of balls)if(!b.stuck&&b.vy>0&&b.y>y-110&&Math.abs(b.x-pad.x)<200)t.push(b);
   for(const o of rocks)if(!o.back&&(!duo||o.s===duo.turned)&&Math.hypot(o.x-pad.x,o.y-y)<360)t.push(o);
   if(duo)rocks.push({x:pad.x,y:y-26,...hurl(pad.x,y,470)})}
- const l=bricks.filter(b=>goal(b)&&!ours(b)),near=o=>free?Math.random():Math.abs(o.x+o.w/2-pad.x)*1.5+y-o.y;l.map(o=>[near(o),o]).sort((p,q)=>p[0]-q[0]).slice(0,free?2:3).forEach(p=>t.push(p[1]));
+ const l=bricks.filter(b=>goal(b)&&!ours(b)),near=o=>free?Math.random():Math.abs(o.x+o.w/2-pad.x)*1.5+y-o.y;l.map(o=>[near(o),o]).sort((p,q)=>p[0]-q[0]).slice(0,free?2:3+rel('blades')*2).forEach(p=>t.push(p[1]));
  if(foe&&!foe.out)if(foe.open)t.push(foe,foe);else if(!l.length)t.push(foe);
  t.forEach((o,i)=>whips.push({o,s:(i%2?1:-1)*(.2+.28*Math.random()),bend:(i%2?1:-1)*(60+Math.random()*110),x:o.h?o.x+o.w/2:o.x,y:o.h?o.y+o.h/2:o.y,t:-i*.025}))}
 function whipHit(w){
@@ -258,7 +294,7 @@ function step(dt){
  if(clearT){clearT-=dt;for(const b of balls)b.y-=500*dt;if(clearT<=0){clearT=0;drops.forEach(d=>d.o.mod&&gain(d.o));drops=[];if(G.demo)build();else cleared()}return}
  const going=balls.some(b=>!b.stuck);if(going)roundT+=dt;
  if(going&&G.power){const o=G.power,s=Math.ceil(o.left);o.left-=dt;if(o.left<=0)spent();else if(o.left<3&&Math.ceil(o.left)<s)sfx.tick()}
- if(fever){if((heat-=dt*.09)<=0){heat=0;fever=false}}else if(going)heat=Math.max(0,heat-dt*.02);
+ if(fever){if((heat-=dt*.09/(1+rel('red')*.35))<=0){heat=0;fever=false}}else if(going)heat=Math.max(0,heat-dt*.02);
  duel(dt,going);
  for(const b of balls)moveBall(b,dt);
  balls=balls.filter(b=>!b.dead);
@@ -275,7 +311,7 @@ function step(dt){
   if(G.demo){serve();return}
   G.lives--;combo=0;rally=0;heat=0;pad.fire=0;fever=false;muffle=1.3;slash(20,H-40,W-20,H-90,12,.4,0,1);ppu.mos=9;buzz([60,40,60]);sfx.lose();jolt(1);shove(tough()<1?0:1,grit(.3,.15));save();ui();
   if(G.lives<=0)over();else{if(foe&&tough()>=.6)balls=[{x:foe.x,y:58,vx:0,vy:1,hold:G.lives>1?1.2:1.75,foe:true,idle:0,trail:[]}];else{serve();balls[0].wait=1.4;rocks=[]}if(foe&&G.lives===1)foe.cd=Math.max(foe.cd,2);if(G.lives>1)say(`${G.lives} ${G.lives===1?'life':'lives'} left`,{hearts:G.lives,c:'#9cc8ff'})}}}
-function launch(){if(arrive){skipArrive();return}for(const b of balls)if(b.stuck){b.stuck=false;const a=(Math.random()-.5)*.9;b.vx=Math.sin(a);b.vy=-Math.cos(a);sfx.launch();versus=null}}
+function launch(){if(arrive){skipArrive();return}const l=balls.filter(b=>b.stuck);for(const b of l){b.stuck=false;const a=l.length>1?(b===l[0]?-1:1)*(.2+Math.random()*.25):(Math.random()-.5)*.9;b.vx=Math.sin(a);b.vy=-Math.cos(a);sfx.launch();versus=null}}
 
 /* ---- Screens ---- */
 // A heading in katana swipes. show() starts them, frame() draws them until the last one has landed.
@@ -315,7 +351,7 @@ function loadout(word,done,back){
   else{sfx.no();const c=$('kit').classList;c.remove('full');void $('kit').offsetWidth;c.add('full');return}
   buzz(15);kitDraw();if(nu)$('kit').querySelector(`[data-k="${k}"]`).classList.add('hit')};
  $('off').onclick=()=>{spoils=[];mem.set('worn',worn);G.mods=worn;done()};if(back)$('back').onclick=back;ui()}
-const clean=s=>({cd:Object.fromEntries(MODS.map(k=>[k,+(s.cd||{})[k]||0])),mods:mods(s.mods).slice(0,2),found:mods(s.found),rel:Object.fromEntries(Object.entries(s.rel||{}).filter(([k])=>REL[k])),power:s.power&&UPS.includes(s.power.id)&&s.power.left>0?s.power:null});
+const clean=s=>({cd:Object.fromEntries(MODS.map(k=>[k,+(s.cd||{})[k]||0])),mods:mods(s.mods).slice(0,2),found:mods(s.found),rel:relsOf(s.rel),power:s.power&&UPS.includes(s.power.id)&&s.power.left>0?s.power:null});
 function begin(s){wake();G={...fresh(),...(s?{...s,...clean(s)}:{mods:locker.length?worn:[]}),demo:false};mode='play';hide();build();intro()}
 function intro(){const f=G.floor,b=f%4===0,n=partOf(f)===1?'STAGE '+stageOf(f):'SECTION '+partOf(f);if(b)arriveStart(shipOf());else if(calm)shout(n,.5);else versus={t:-.3,a:RIVALS[caveOf(f)],b:n};
  if(f>1&&(f-1)%4===0)say(`${cave().name}. Tier ${ROM[tierOf(f)]} power-ups.`,{h:cave().name,s:`Tier ${ROM[tierOf(f)]} power-ups`,c:'#ffa04c',p:TOWN,hold:2.8})}
@@ -330,17 +366,25 @@ function reward(boss){
   show(`${big('ALL|CLEAR')}<p class="big">${G.score.toLocaleString()} points</p><nav class="menu"><button class="go" id="deep">Go deeper</button><button class="go" id="done">Finish</button></nav>`);
   $('deep').onclick=()=>pick(true);$('done').onclick=()=>{mem.set('run',null);title()};return}
  pick(boss)}
+// Three to choose from, each for a different part of the fight. What the player has already built on comes up more often,
+// and so does what helps against a kaiju when one is next.
+function offer(boss){
+ const r=rngOf(G.seed+G.floor*104729),mine=new Set(Object.keys(G.rel).filter(k=>k!=='heart').map(k=>REL[k].f)),c=[];
+ const odds=k=>{const o=REL[k];return(o.big?boss?20:.4:1)*(mine.has(o.f)?1.6:1)*(o.f==='kaiju'?G.floor%4===3?3:.6:1)*(k==='heart'?G.lives<3?6:3:1)};
+ while(c.length<3){const l=Object.keys(REL).filter(k=>rel(k)<REL[k].max&&(!REL[k].need||REL[k].need())&&!c.some(q=>REL[q].f===REL[k].f));if(!l.length)break;
+  let u=r()*l.reduce((a,k)=>a+odds(k),0);c.push(l.find(k=>(u-=odds(k))<=0)||l[l.length-1])}
+ return c.length?c:['heart']}
 function pick(boss){
- mode='pick';const r=rngOf(G.seed+G.floor*104729),pool=Object.keys(REL).filter(k=>rel(k)<REL[k].max),c=[];while(c.length<3&&pool.length)c.push(pool.splice(r()*pool.length|0,1)[0]);
+ mode='pick';const c=offer(boss);
  const next=G.floor+1;
- show(`${big(boss?kname(kingOf(G.floor),G.floor)+'|DOWN':`SECTION ${partOf(G.floor)}|CLEAR`)}${boss?`<p class="lore">${KAIJU[kingOf(G.floor)].end}</p>`:''}<div class="cards">${c.map(k=>`<button data-k="${k}"><i>${icon(REL[k].p,'#ffffff',k==='heart')}</i><b>${REL[k].n}</b><span>${REL[k].d}</span></button>`).join('')}</div>`);
+ show(`${big(boss?kname(kingOf(G.floor),G.floor)+'|DOWN':`SECTION ${partOf(G.floor)}|CLEAR`)}${boss?`<p class="lore">${KAIJU[kingOf(G.floor)].end}</p>`:''}<div class="cards">${c.map(k=>{const o=REL[k];return`<button data-k="${k}"${o.big?' class="rare"':''}><i>${icon(o.p,'#ffffff',k==='heart')}</i><b>${k==='heart'?o.n:relName(k,rel(k)+1)}</b><span>${o.d.call?o.d():o.d}</span></button>`}).join('')}</div>`);
  $('ov').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;G.rel[k]=rel(k)+1;if(k==='heart')G.lives++;sfx.relic();const go=()=>{G.floor++;mode='play';hide();build(true);intro()};boss&&locker.length?loadout('Next stage',go):go()});ui()}
 function over(){
  const old=best.score;record();mode='over';mem.set('run',null);forgive(G.floor<4?2:1);
  show(`${big('GAME|OVER')}<p class="big">Stage ${spot(G.floor)}. ${G.score.toLocaleString()} points${G.score>old?'. New best':''}</p>${G.found.length?`<p class="big lost">Lost ${G.found.map(k=>POW[k].n).join(', ')}</p>`:''}<nav class="menu"><button class="go" id="again">Again</button><button class="go" id="home">Title</button></nav>`);$('home').onclick=title;$('again').onclick=setOut;
  // a lost run takes what it was carrying with it
  G.found=[];ui()}
-const held=()=>{const m=mixOf(G.mods),c=(k,t)=>`<li style="--c:${POW[k].c}">${POW[k].n}${t}</li>`,l=[...G.mods.map(k=>c(k,'')),...(m?[`<li style="--c:${huesOf(m)[0]};--c2:${huesOf(m)[1]}">${m.n}${G.mixed?', used':''}</li>`]:[]),...G.found.map(k=>c(k,', not secured')),...(G.power?[c(G.power.id,' '+ROM[G.power.t])]:[]),...Object.keys(G.rel).map(k=>`<li>${REL[k].n}${G.rel[k]>1?' ×'+G.rel[k]:''}</li>`)];return l.length?`<ul class="chips">${l.join('')}</ul>`:''};
+const held=()=>{const m=mixOf(G.mods),c=(k,t)=>`<li style="--c:${POW[k].c}">${POW[k].n}${t}</li>`,l=[...G.mods.map(k=>c(k,'')),...(m?[`<li style="--c:${huesOf(m)[0]};--c2:${huesOf(m)[1]}">${m.n}${G.mixed?', used':''}</li>`]:[]),...G.found.map(k=>c(k,', not secured')),...(G.power?[c(G.power.id,' '+ROM[G.power.t])]:[]),...Object.keys(G.rel).map(k=>`<li>${relName(k,G.rel[k])}</li>`)];return l.length?`<ul class="chips">${l.join('')}</ul>`:''};
 function pause(){
  if(mode==='pause'){mode='play';ease=0;wake();hide();return}if(mode!=='play')return;mode='pause';keys={};
  show(`${big('PAUSED')}<nav class="menu"><button class="go" id="res">Resume</button>${['music','sfx','calm'].map(k=>`<button class="go" id="o-${k}">${optText(k)}</button>`).join('')}<button class="go" id="quit">${duo?'Quit match':'Quit run'}</button></nav>${duo?'':held()}`);
@@ -351,7 +395,7 @@ function ui(){
  $('floor').textContent='Stage '+spot(G.floor);$('place').textContent=cave().name;$('score').textContent=G.score.toLocaleString();
  $('best').textContent=best.floor?`Best ${best.score.toLocaleString()}, stage ${spot(best.floor)}`:'';
  $('lives').innerHTML=icon(REL.heart.p,'#ff3b30',true).repeat(G.lives>3?1:Math.max(0,G.lives))+(G.lives>3?`<b>${G.lives}</b>`:'');$('lives').setAttribute('aria-label',G.lives+' lives');
- $('relics').innerHTML=Object.keys(G.rel).length?'<h3>Relics</h3>'+Object.keys(G.rel).map(k=>REL[k].n+(G.rel[k]>1?' ×'+G.rel[k]:'')).join(', '):'';
+ $('relics').innerHTML=Object.keys(G.rel).length?'<h3>Upgrades</h3>'+Object.keys(G.rel).map(k=>relName(k,G.rel[k])).join(', '):'';
  const u=G.power;
  $('pow').innerHTML=u?`<div class="slot on t" style="--c:${POW[u.id].c}">${icon(POW[u.id].p)}<b>${POW[u.id].n} ${u.id==='net'?'×'+u.saves:ROM[u.t]}</b><i id="left"></i></div>`:'<div class="slot"></div>';$('pow').insertAdjacentHTML('beforeend',mixButton());
  $('mods').innerHTML=[0,1].map(i=>{const k=G.mods[i];return k?`<button class="slot on ab" data-a="${i}" tabindex="-1" style="--c:${POW[k].c}">${icon(POW[k].p)}<b>${POW[k].n}</b><i></i></button>`:'<div class="slot"></div>'}).join('')+G.found.map(k=>`<div class="slot held" style="--c:${POW[k].c}" role="img" aria-label="${POW[k].n}, not secured">${icon(POW[k].p,POW[k].c)}${icon('M8 9V7a4 4 0 0 1 8 0V9M5 13H19M5 16H19M5 19H19','#ffffff')}</div>`).join('');
@@ -360,7 +404,7 @@ function ui(){
 let shown='';function clock(){
  if(duo){duoClock();return}
  const u=G.power,q=[u?Math.ceil(u.left*10):0,...G.mods.map(k=>Math.ceil((G.cd[k]||0)*10)),G.mixed].join();if(q===shown)return;shown=q;
- if(u&&$('left')){$('pow').firstChild.style.setProperty('--t',(u.left/HOLD).toFixed(3));$('left').textContent=Math.ceil(u.left)}
+ if(u&&$('left')){$('pow').firstChild.style.setProperty('--t',(u.left/(u.of||HOLD)).toFixed(3));$('left').textContent=Math.ceil(u.left)}
  document.querySelectorAll('[data-a]').forEach(b=>{if(b.dataset.a==='2'){b.classList.toggle('cool',!!G.mixed);b.style.setProperty('--t',G.mixed?0:1);return}const k=G.mods[b.dataset.a],p=POW[k],c=G.cd[k]||0;b.classList.toggle('cool',c>0);b.style.setProperty('--t',p.cd?clamp(1-c/coolOf(k),0,1).toFixed(3):1);b.lastChild.textContent=leftOf(k,c)})}
 const optText=k=>k==='calm'?`Effects: ${calm?'calm':'full'}`:`${k==='sfx'?'Sounds':'Music'}: ${opt[k]?'on':'off'}`;
 function keepOpt(){mem.set('opt',{...opt,calm});volumes();muteUi()}

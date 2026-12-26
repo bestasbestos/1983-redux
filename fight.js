@@ -5,7 +5,7 @@
 // faster and passes straight through the bricks. A ball that gets past the rival scores a hit.
 const RIVALS=['RONIN','VIPER','KAGE','ONI','SHOGUN'];
 let foe=null,rally=0,versus=null,lag=1;
-const newFoe=()=>({x:W/2,y:36,w:88+caveOf(G.floor)*7,hp:100,cd:1.8,tell:0,stun:0,safe:0,flash:0,out:false});
+const newFoe=()=>({x:W/2,y:36,w:88+caveOf(G.floor)*7,hp:100-rel('first')*12,cd:1.8,tell:0,stun:0,safe:0,flash:0,out:false});
 const shipOf=()=>bricks.find(b=>b.kind==='boss'&&b.hp>0);
 const opponent=()=>{if(foe)return foe.out?null:foe;const b=shipOf();return b?{x:b.x+b.w/2,y:b.y+b.h/2,w:b.w*.6}:null};
 const pace=b=>(b.foe?grit(1,1.1)+Math.min(.28,G.floor*.014):1)*(1+Math.min(.35,rally*.035))*(1+(b.hot||0)*.38+rush(b)*.1);
@@ -17,8 +17,8 @@ function smash(b){
 function hitFoe(d){if(duo){harm(1-duo.turned,d);return}if(!foe||foe.out||clearT)return;foe.hp-=d*grit(1.4,1)/(1.15+caveOf(G.floor)*.12+G.mods.length*.2)*(foe.open?1.25:1);if(d>=5)foe.flash=.16;if(foe.hp<=0)ko()}
 // The ball got behind the rival.
 function score(b){
- const c=b.crit,f=b.hot?6+more(b)*3:0;b.crit=false;foe.stun=.8;foe.safe=1.1;stopT=.07;shake=Math.max(shake,.3);tags.push({s:c?'CRITICAL':'HIT',x:b.x,y:foe.y+56,t:0});G.score+=150*tierOf(G.floor);
- for(let i=0;i<3;i++)slash(foe.x-90,foe.y-20+i*22,foe.x+90,foe.y+16-i*18,8,.28,i*.04);burst(foe.x,foe.y,LILA,40,1.5);sfx.score();shove(0,.22);hitFoe((c?17:10)+f)}
+ const c=b.crit,f=b.hot?6+more(b)*(1+rel('white')*.5)*3:0;b.crit=false;foe.stun=.8+rel('stun')*.5;foe.safe=1.1;stopT=.07;shake=Math.max(shake,.3);tags.push({s:c?'CRITICAL':'HIT',x:b.x,y:foe.y+56,t:0});G.score+=150*tierOf(G.floor);
+ for(let i=0;i<3;i++)slash(foe.x-90,foe.y-20+i*22,foe.x+90,foe.y+16-i*18,8,.28,i*.04);burst(foe.x,foe.y,LILA,40,1.5);sfx.score();shove(0,.22);hitFoe(((c?17*(1+rel('crit')*.5):10)+f)*punch())}
 function shatter(){bricks.forEach(o=>{if(o.hp>0){o.hp=0;chips(o.x+31,o.y+14,tint(o),4);if(cuts.length<40&&o.kind!=='boss')cuts.push({x:o.x,y:o.y,col:tint(o),kind:o.kind,k:Math.random()<.5?-1:1,t:-Math.random()*.15});if(o.hide)drops.push({x:o.x+31,y:o.y,o:o.hide,vy:-60})}})}
 function ko(){
  foe.hp=0;foe.out=true;stopT=.24;shake=1;ease=0;G.score+=500*tierOf(G.floor);sfx.ship();ppu.wave=12;
@@ -57,22 +57,22 @@ function fire(i){
  G.cd[k]=k==='sun'&&alone(k)&&!(G.cd[k]<0)?-1:coolOf(k);versus=null;FIRE[k]();ui()}
 function weapons(dt,going){
  for(const k of G.mods)if(G.cd[k]>0&&going&&POW[k].cd<900){G.cd[k]-=dt;if(G.cd[k]<=0){G.cd[k]=0;sfx.ready();ui();const b=!duo&&document.querySelector(`[data-a="${G.mods.indexOf(k)}"]`);if(b)b.classList.add('rdy')}}
- const T=tierOf(G.floor),D=dmg(),F=foe&&!foe.out?foe:null;
+ const T=tierOf(G.floor),Y=1+rel('might')*.25,D=dmg()*Y,F=foe&&!foe.out?foe:null;
  if(beam){const B=beam;B.t+=dt;B.x+=(pad.x-B.x)*Math.min(1,dt*14);
-  if(B.t>.3){shake=Math.max(shake,.2);const r=34+T*4;if((B.tick-=dt)<=0){B.tick=.07;for(const b of bricks)if(b.hp>0&&Math.abs(B.x-clamp(B.x,b.x,b.x+b.w))<r)burn(b,D*1.1,.02,true);if(F&&Math.abs(F.x-B.x)<F.w/2+r-12){hitFoe(1.5);sparks(F.x,F.y,'#ffffff',2)}ppu.wave=Math.min(6,ppu.wave+1)}sweep((x,y)=>Math.abs(x-B.x)<r+8)}
+  if(B.t>.3){shake=Math.max(shake,.2);const r=34+T*4;if((B.tick-=dt)<=0){B.tick=.07;for(const b of bricks)if(b.hp>0&&Math.abs(B.x-clamp(B.x,b.x,b.x+b.w))<r)burn(b,D*1.1,.02*Y,true);if(F&&Math.abs(F.x-B.x)<F.w/2+r-12){hitFoe(1.5*Y);sparks(F.x,F.y,'#ffffff',2)}ppu.wave=Math.min(6,ppu.wave+1)}sweep((x,y)=>Math.abs(x-B.x)<r+8)}
   if(B.t>1.5)beam=null}
  if(sun){const S=sun;S.t+=dt;const R=50+T*4;
   if(S.t<1){S.r=6+(R-6)*Math.pow(S.t,.7);S.x+=(pad.x-S.x)*Math.min(1,dt*12);S.y=padY()-40-S.r}
   else{const o=opponent()||{x:W/2,y:20},l=Math.hypot(o.x-S.x,o.y-S.y)||1;S.v+=1700*dt;S.x+=(o.x-S.x)/l*Math.min(l,S.v*dt);S.y+=(o.y-S.y)/l*Math.min(l,S.v*dt);
    for(const b of bricks)if(b.hp>0&&b.kind!=='boss'&&!S.hit.has(b)&&gap(b,S.x,S.y)<S.r){S.hit.add(b);burn(b,D*4)}sweep((x,y)=>Math.hypot(x-S.x,y-S.y)<S.r+10);
-   if(l<34){sun=null;flare=1;stopT=.16;shake=1;ppu.wave=14;for(let i=0;i<3;i++)ring(S.x,S.y,160+i*110,['#ff6a2c','#ffd24a','#ffffff'][i]);burst(S.x,S.y,'#ffb03c',130,2.6);sfx.nova();buzz(300);for(const b of bricks)if(b.hp>0&&gap(b,S.x,S.y)<150)burn(b,D*3,.35);hitFoe(30)}}}
+   if(l<34){sun=null;flare=1;stopT=.16;shake=1;ppu.wave=14;for(let i=0;i<3;i++)ring(S.x,S.y,160+i*110,['#ff6a2c','#ffd24a','#ffffff'][i]);burst(S.x,S.y,'#ffb03c',130,2.6);sfx.nova();buzz(300);for(const b of bricks)if(b.hp>0&&gap(b,S.x,S.y)<150)burn(b,D*3,.35*Y);hitFoe(30*Y)}}}
  for(let i=0;i<volley.length;i++)volley[i]-=dt;
  while(volley.length&&volley[0]<=0){volley.shift();pad.bob=.15;shake=Math.max(shake,.22);sfx.grape();buzz(40);ring(pad.x,padY()-8,70,POW.grape.c);for(let i=0;i<11;i++){const a=(i-5)*.085+(Math.random()-.5)*.05,v=820+Math.random()*140;pellets.push({x:pad.x+(i-5)*4,y:padY()-12,vx:Math.sin(a)*v,vy:-Math.cos(a)*v})}}
- for(const o of pellets){if(o.life&&(o.life-=dt)<=0){o.dead=true;continue}o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.x<WALL+7||o.x>W-WALL-7)o.vx*=-1;const h=bricks.find(b=>live(b)&&gap(b,o.x,o.y)<8);if(h){o.dead=true;o.C?bite(o.C,h,.9,.006):burn(h,D*1.3,.007);chips(o.x,o.y,POW.grape.c,2)}else if(F&&o.y<F.y+14&&Math.abs(o.x-F.x)<F.w/2+8){o.dead=true;o.C?jab(o.C,1.1):hitFoe(1.1);chips(o.x,o.y,LILA,3)}else{const r=rocks.find(r=>!r.back&&(!duo||r.s===duo.turned)&&Math.hypot(r.x-o.x,r.y-o.y)<20);if(r)r.dead=true}if(o.y<WALL)o.dead=true}
+ for(const o of pellets){if(o.life&&(o.life-=dt)<=0){o.dead=true;continue}o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.x<WALL+7||o.x>W-WALL-7)o.vx*=-1;const h=bricks.find(b=>live(b)&&gap(b,o.x,o.y)<8);if(h){o.dead=true;o.C?bite(o.C,h,.9,.006):burn(h,D*1.3,.007*Y);chips(o.x,o.y,POW.grape.c,2)}else if(F&&o.y<F.y+14&&Math.abs(o.x-F.x)<F.w/2+8){o.dead=true;o.C?jab(o.C,1.1):hitFoe(1.1*Y);chips(o.x,o.y,LILA,3)}else{const r=rocks.find(r=>!r.back&&(!duo||r.s===duo.turned)&&Math.hypot(r.x-o.x,r.y-o.y)<20);if(r)r.dead=true}if(o.y<WALL)o.dead=true}
  pellets=pellets.filter(o=>!o.dead);
- if(hole){const B=hole;B.t+=dt;if((B.tick-=dt)<=0){B.tick=.12;for(const b of bricks)if(b.hp>0&&gap(b,B.x,B.y)<105)burn(b,D*.4,.006,true)}sweep((x,y)=>Math.hypot(x-B.x,y-B.y)<130);if(F)F.x+=clamp(B.x-F.x,-150*dt,150*dt);if(B.t>2.6){ring(B.x,B.y,200,POW.hole.c);sfx.boom();hole=null}}
- if(wave){const B=wave;B.y-=900*dt;const r=60+(padY()-B.y)*.75;for(const b of bricks)if(b.hp>0&&!B.hit.has(b)&&b.y+b.h>B.y&&Math.abs(B.x-clamp(B.x,b.x,b.x+b.w))<r){B.hit.add(b);burn(b,D*2.5,.12)}sweep((x,y)=>Math.abs(y-B.y)<40&&Math.abs(x-B.x)<r);if(F&&!B.f&&B.y<F.y+10&&Math.abs(F.x-B.x)<r+F.w/2){B.f=1;hitFoe(14)}if(B.y<-40)wave=null}
- if(bots.length&&going&&(nanoT-=dt)<=0){nanoT=alone('nano')?.25:.5;if(alone('nano'))nibble();for(const b of bricks)if(b.hp>0&&(b.kind==='turret'&&!ours(b)||b.kind==='boss')){if(b.kind==='boss')burn(b,1,.004,true);else{b.hp-=b.max*.1;b.flash=.05;if(b.hp<=0)rebuild(b)}}hitFoe(duo?.13:.3)}
+ if(hole){const B=hole;B.t+=dt;if((B.tick-=dt)<=0){B.tick=.12;for(const b of bricks)if(b.hp>0&&gap(b,B.x,B.y)<105)burn(b,D*.4,.006*Y,true)}sweep((x,y)=>Math.hypot(x-B.x,y-B.y)<130);if(F)F.x+=clamp(B.x-F.x,-150*dt,150*dt);if(B.t>2.6){ring(B.x,B.y,200,POW.hole.c);sfx.boom();hole=null}}
+ if(wave){const B=wave;B.y-=900*dt;const r=60+(padY()-B.y)*.75;for(const b of bricks)if(b.hp>0&&!B.hit.has(b)&&b.y+b.h>B.y&&Math.abs(B.x-clamp(B.x,b.x,b.x+b.w))<r){B.hit.add(b);burn(b,D*2.5,.12*Y)}sweep((x,y)=>Math.abs(y-B.y)<40&&Math.abs(x-B.x)<r);if(F&&!B.f&&B.y<F.y+10&&Math.abs(F.x-B.x)<r+F.w/2){B.f=1;hitFoe(14*Y)}if(B.y<-40)wave=null}
+ if(bots.length&&going&&(nanoT-=dt)<=0){nanoT=alone('nano')?.25:.5;if(alone('nano'))nibble();for(const b of bricks)if(b.hp>0&&(b.kind==='turret'&&!ours(b)||b.kind==='boss')){if(b.kind==='boss')burn(b,1,.004*Y,true);else{b.hp-=b.max*.1;b.flash=.05;if(b.hp<=0)rebuild(b)}}hitFoe(duo?.13:.3*Y)}
  artsStep(dt)}
 function duel(dt,going){foeStep(dt,going);weapons(dt,going)}
 

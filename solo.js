@@ -2,8 +2,8 @@
 // where a combo would sit it has a move of its own: the same weapon, let off the leash. Like a combo, that is good
 // for one use until a boss goes down.
 const alone=(k,l=G.mods)=>l.length===1&&l[0]===k;
-const coolOf=(k,l=G.mods)=>POW[k].cd*(alone(k,l)&&POW[k].cd<900?.5:1);
-const oftenOf=(k,l)=>!alone(k,l)?POW[k].s:k==='sun'?'Twice a round':k==='nano'?'Eats the wall':`Every ${coolOf(k,l)} s`;
+const coolOf=(k,l=G.mods)=>POW[k].cd*(alone(k,l)&&POW[k].cd<900?.5:1)*(timed(k)?1-rel('clock')*.15:1);
+const oftenOf=(k,l)=>!alone(k,l)&&!(rel('clock')&&timed(k))?POW[k].s:k==='sun'?'Twice a round':k==='nano'?'Eats the wall':`Every ${+coolOf(k,l).toFixed(1)} s`;
 // What a button counts: seconds left, or, for the sun, how many are left.
 const leftOf=(k,c,l=G.mods)=>c>0?POW[k].cd>900?'Used':Math.ceil(c):k==='sun'&&alone(k,l)?c<0?'×1':'×2':'';
 // The line over the loadout: what the picks make together, or what one of them turns into alone.
