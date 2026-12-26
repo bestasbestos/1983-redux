@@ -21,36 +21,37 @@ const CAVES=[
 const stageOf=f=>Math.ceil(f/4),partOf=f=>(f-1)%4+1,spot=f=>`${stageOf(f)}-${partOf(f)}`;
 const caveOf=f=>Math.min(4,Math.floor((f-1)/4)),tierOf=f=>caveOf(f)+1;
 // v = strength at tier I..V, from = first tier it appears in.
+// Names of weapons, power-ups, relics, combos and overdrives are always in capitals.
 // mod: a loadout weapon. Rare, won from a ship, kept for good, worn for a whole run. cd: seconds to recharge.
 // The others are power-ups: small, caught from bricks, one at a time, gone after HOLD seconds.
 const HOLD=30,POW={
- beam:{n:'Hyper Cannon',from:1,c:'#28a8ff',cd:45,mod:1,s:'Every 45 s',p:'M9 20V2M15 20V2M4 21H20M12 2V17'},
- sun:{n:'Sun bomb',from:1,c:'#ff9040',cd:999,mod:1,s:'Once a round',p:'M4 13a8 8 0 0 1 16 0M2 13H22M5 17H19M8 21H16'},
- grape:{n:'Grapeshot',from:1,c:'#ffe45c',cd:30,mod:1,s:'Every 30 s',p:'M12 15V3M9 15L3 6M15 15L21 6M8 21H16V18H8Z'},
- nano:{n:'Nanobots',from:1,c:'#5cf4c8',mod:1,s:'Always on',p:'M12 2L15.500 4V8L12 10L8.500 8V4ZM6 13L9.500 15V19L6 21L2.500 19V15ZM18 13L21.500 15V19L18 21L14.500 19V15Z'},
- hole:{n:'Black hole',from:2,c:'#b98cff',cd:40,mod:1,s:'Every 40 s',p:'M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5M12 11V13'},
- wave:{n:'Blade wave',from:2,c:'#7ca8ff',cd:35,mod:1,s:'Every 35 s',p:'M2 16C6 5 18 5 22 16C17 10 7 10 2 16Z'},
- volt:{n:'Chain lightning',from:1,c:'#d4ff3a',cd:35,mod:1,s:'Every 35 s',p:'M14 2L5 13H11L9 22L19 10H13Z'},
- saw:{n:'Buzzsaw',from:1,c:'#eef0f8',cd:40,mod:1,s:'Every 40 s',p:'M12 5.500a6.500 6.500 0 1 0 .01 0M12 1V5M12 19V23M1 12H5M19 12H23M4 4L7 7M17 17L20 20M20 4L17 7M7 17L4 20M12 11V13'},
- drake:{n:'Neon dragon',from:2,c:'#2ee87a',cd:55,mod:1,s:'Every 55 s',p:'M2 20C3 11 12 19 13 12M13 12C11 5 16 3 22 6L18 8L22 11C19 14 15 13 13 12M15 5L11 1M17 7V8'},
- twin:{n:'Shadow clone',from:2,c:'#8e9cd0',cd:50,mod:1,s:'Every 50 s',p:'M2 18H16V21H2ZM8 8H22V11H8ZM5 14L8 12M16 16L19 14'},
- wide:{n:'Long paddle',from:1,c:'#2bff4e',v:[30,50,70,95,120],p:'M3 12H21M7 8L3 12L7 16M17 8L21 12L17 16'},
- net:{n:'Safety net',from:1,c:'#1fe9ff',v:[1,2,3,4,6],p:'M3 7C8 16 16 16 21 7M7 12L10 19M17 12L14 19M12 14V20'},
- slow:{n:'Slow time',from:1,c:'#c4ff2e',v:[15,22,28,34,40],p:'M6 3H18M6 21H18M7 3C7 10 17 14 17 21M17 3C17 10 7 14 7 21'},
- heavy:{n:'Heavy ball',from:1,c:'#4d8bff',v:[1,2,4,6,9],p:'M9 8a3 3 0 1 1 6 0M7 8H17L20 20H4Z'},
- seek:{n:'Magnet',from:2,c:'#ff5040',v:[.8,1.1,1.6,2.2,3],p:'M20 4H11a8 8 0 0 0 0 16H20V15H11a3 3 0 0 1 0-6H20ZM16 4V9M16 15V20'}};
+ beam:{n:'HYPER CANNON',from:1,c:'#28a8ff',cd:45,mod:1,s:'Every 45 s',p:'M9 20V2M15 20V2M4 21H20M12 2V17'},
+ sun:{n:'SUN BOMB',from:1,c:'#ff9040',cd:999,mod:1,s:'Once a round',p:'M4 13a8 8 0 0 1 16 0M2 13H22M5 17H19M8 21H16'},
+ grape:{n:'GRAPESHOT',from:1,c:'#ffe45c',cd:30,mod:1,s:'Every 30 s',p:'M12 15V3M9 15L3 6M15 15L21 6M8 21H16V18H8Z'},
+ nano:{n:'NANOBOTS',from:1,c:'#5cf4c8',mod:1,s:'Always on',p:'M12 2L15.500 4V8L12 10L8.500 8V4ZM6 13L9.500 15V19L6 21L2.500 19V15ZM18 13L21.500 15V19L18 21L14.500 19V15Z'},
+ hole:{n:'BLACK HOLE',from:2,c:'#b98cff',cd:40,mod:1,s:'Every 40 s',p:'M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5M12 11V13'},
+ wave:{n:'BLADE WAVE',from:2,c:'#7ca8ff',cd:35,mod:1,s:'Every 35 s',p:'M2 16C6 5 18 5 22 16C17 10 7 10 2 16Z'},
+ volt:{n:'CHAIN LIGHTNING',from:1,c:'#d4ff3a',cd:35,mod:1,s:'Every 35 s',p:'M14 2L5 13H11L9 22L19 10H13Z'},
+ saw:{n:'BUZZSAW',from:1,c:'#eef0f8',cd:40,mod:1,s:'Every 40 s',p:'M12 5.500a6.500 6.500 0 1 0 .01 0M12 1V5M12 19V23M1 12H5M19 12H23M4 4L7 7M17 17L20 20M20 4L17 7M7 17L4 20M12 11V13'},
+ drake:{n:'NEON DRAGON',from:2,c:'#2ee87a',cd:55,mod:1,s:'Every 55 s',p:'M2 20C3 11 12 19 13 12M13 12C11 5 16 3 22 6L18 8L22 11C19 14 15 13 13 12M15 5L11 1M17 7V8'},
+ twin:{n:'SHADOW CLONE',from:2,c:'#8e9cd0',cd:50,mod:1,s:'Every 50 s',p:'M2 18H16V21H2ZM8 8H22V11H8ZM5 14L8 12M16 16L19 14'},
+ wide:{n:'LONG PADDLE',from:1,c:'#2bff4e',v:[30,50,70,95,120],p:'M3 12H21M7 8L3 12L7 16M17 8L21 12L17 16'},
+ net:{n:'SAFETY NET',from:1,c:'#1fe9ff',v:[1,2,3,4,6],p:'M3 7C8 16 16 16 21 7M7 12L10 19M17 12L14 19M12 14V20'},
+ slow:{n:'SLOW TIME',from:1,c:'#c4ff2e',v:[15,22,28,34,40],p:'M6 3H18M6 21H18M7 3C7 10 17 14 17 21M17 3C17 10 7 14 7 21'},
+ heavy:{n:'HEAVY BALL',from:1,c:'#4d8bff',v:[1,2,4,6,9],p:'M9 8a3 3 0 1 1 6 0M7 8H17L20 20H4Z'},
+ seek:{n:'MAGNET',from:2,c:'#ff5040',v:[.8,1.1,1.6,2.2,3],p:'M20 4H11a8 8 0 0 0 0 16H20V15H11a3 3 0 0 1 0-6H20ZM16 4V9M16 15V20'}};
 const MODS=Object.keys(POW).filter(k=>POW[k].mod),UPS=Object.keys(POW).filter(k=>!POW[k].mod);
 const REL={
- heart:{n:'Spare heart',d:'Gain one life now.',max:9,p:'M12 20C4 14 3 10 4 7C6 3 10 4 12 7C14 4 18 3 20 7C21 10 20 14 12 20Z'},
- oak:{n:'Long reach',d:'Your paddle is 12% longer for the whole run.',max:4,p:POW.wide.p},
- core:{n:'Steel core',d:'Balls hit for 1 extra damage for the whole run.',max:4,p:POW.heavy.p},
- nose:{n:'Night sight',d:'Bricks hiding something are marked.',max:1,p:'M2 12C7 5 17 5 22 12C17 19 7 19 2 12ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'},
- vein:{n:'Black market',d:'One more hidden power-up in sections without a kaiju.',max:3,p:'M12 3L20 9L12 21L4 9ZM4 9H20M9 9L12 21L15 9'},
- luck:{n:'Lucky charm',d:'Power-ups are 25% more likely to be a tier higher.',max:3,p:'M12 3L15 9L21 10L16.500 14L18 21L12 17.500L6 21L7.500 14L3 10L9 9Z'},
- fuse:{n:'Short fuse',d:'Broken bricks have 8% more chance to explode.',max:3,p:'M4 15a6 6 0 1 0 12 0a6 6 0 1 0-12 0M14 10L17 7C18 4 20 6 21 3'},
- hat:{n:'Shadow cloak',d:'Enemy shots no longer damage your paddle.',max:1,p:'M12 3L6 9L3 21H21L18 9ZM12 11V21'},
- wind:{n:'Second wind',d:'The first ball you drop in each section bounces back.',max:1,p:'M3 9H14a3 3 0 1 0-3-3M3 14H18a3 3 0 1 1-3 3M3 19H9'},
- kit:{n:'Ninja tools',d:'Start every section with a power-up.',max:1,p:'M3 9H21V20H3ZM8 9V5H16V9M3 14H21'}};
+ heart:{n:'SPARE HEART',d:'Gain one life now.',max:9,p:'M12 20C4 14 3 10 4 7C6 3 10 4 12 7C14 4 18 3 20 7C21 10 20 14 12 20Z'},
+ oak:{n:'LONG REACH',d:'Your paddle is 12% longer for the whole run.',max:4,p:POW.wide.p},
+ core:{n:'STEEL CORE',d:'Balls hit for 1 extra damage for the whole run.',max:4,p:POW.heavy.p},
+ nose:{n:'NIGHT SIGHT',d:'Bricks hiding something are marked.',max:1,p:'M2 12C7 5 17 5 22 12C17 19 7 19 2 12ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'},
+ vein:{n:'BLACK MARKET',d:'One more hidden power-up in sections without a kaiju.',max:3,p:'M12 3L20 9L12 21L4 9ZM4 9H20M9 9L12 21L15 9'},
+ luck:{n:'LUCKY CHARM',d:'Power-ups are 25% more likely to be a tier higher.',max:3,p:'M12 3L15 9L21 10L16.500 14L18 21L12 17.500L6 21L7.500 14L3 10L9 9Z'},
+ fuse:{n:'SHORT FUSE',d:'Broken bricks have 8% more chance to explode.',max:3,p:'M4 15a6 6 0 1 0 12 0a6 6 0 1 0-12 0M14 10L17 7C18 4 20 6 21 3'},
+ hat:{n:'SHADOW CLOAK',d:'Enemy shots no longer damage your paddle.',max:1,p:'M12 3L6 9L3 21H21L18 9ZM12 11V21'},
+ wind:{n:'SECOND WIND',d:'The first ball you drop in each section bounces back.',max:1,p:'M3 9H14a3 3 0 1 0-3-3M3 14H18a3 3 0 1 1-3 3M3 19H9'},
+ kit:{n:'NINJA TOOLS',d:'Start every section with a power-up.',max:1,p:'M3 9H21V20H3ZM8 9V5H16V9M3 14H21'}};
 
 /* ---- Saves and sound ---- */
 // Storage keys keep the game's first name so existing runs and best scores still load.
@@ -131,8 +132,8 @@ function record(){if(G.demo||duo)return;best={floor:Math.max(best.floor,G.floor)
 const lit=o=>({...o,left:HOLD,saves:o.id==='net'?POW.net.v[o.t-1]:0});
 function gain(o){
  if(G.demo)return;const p=POW[o.id];
- if(o.mod){G.found.push(o.id);G.got=block();stopT=.12;shout(p.n.toUpperCase(),.6);sfx.mod();say(`${p.n} module caught`,{h:p.n,s:'Module caught',c:p.c,p:p.p});buzz([30,30,60])}
- else{G.power=lit(o);sfx.on();say(`${p.n} ${ROM[o.t]}`,{h:p.n,tier:o.t,c:p.c,p:p.p});buzz(15);if(duo)tags.push({s:p.n.toUpperCase(),x:pad.x,y:padY()-70,t:0})}
+ if(o.mod){G.found.push(o.id);G.got=block();stopT=.12;shout(p.n,.6);sfx.mod();say(`${p.n} module caught`,{h:p.n,s:'Module caught',c:p.c,p:p.p});buzz([30,30,60])}
+ else{G.power=lit(o);sfx.on();say(`${p.n} ${ROM[o.t]}`,{h:p.n,tier:o.t,c:p.c,p:p.p});buzz(15);if(duo)tags.push({s:p.n,x:pad.x,y:padY()-70,t:0})}
  ring(pad.x,padY(),110,p.c);burst(pad.x,padY(),p.c,40);save();ui()}
 function spent(){G.power=null;sfx.toss();ui()}
 
@@ -200,7 +201,7 @@ function moveBall(b,dt){
   if(b.y>H-12-R&&b.vy>0){
    const net=G.power&&G.power.id==='net'?G.power:null;
    if(net){b.foe=false;b.vy=-Math.abs(b.vy);sfx.net();if(--net.saves<=0)spent();else ui()}
-   else if(rel('wind')&&!windUsed){windUsed=true;b.foe=false;b.vy=-Math.abs(b.vy);say('Second wind saved your ball',{h:'Second wind',s:'Ball saved',c:'#9cc8ff',p:REL.wind.p});sfx.net()}
+   else if(rel('wind')&&!windUsed){windUsed=true;b.foe=false;b.vy=-Math.abs(b.vy);say(REL.wind.n+' saved your ball',{h:REL.wind.n,s:'Ball saved',c:'#9cc8ff',p:REL.wind.p});sfx.net()}
    else if(b.y>H+20){b.dead=true;break}}
   if(bump){if(Math.abs(b.vy)<.22)b.vy=(b.vy<0?-1:1)*.22;if(b.idle>6){b.idle=3;const a=Math.atan2(b.vy,b.vx)+(Math.random()-.5)*.7;b.vx=Math.cos(a);b.vy=Math.sin(a)}}}
  tailOf(b)}

@@ -1,19 +1,19 @@
 // The newer loadout weapons, and the combos. Wear two weapons and they fuse into a third, good for one use until a
 // boss goes down (or, with two players, until the next round). What one weapon alone gets instead is in solo.js. One of the pair is the shot, the other is what the
-// shot does on its way: Black hole sun is a sun bomb that drags everything in as it climbs, then bursts.
+// shot does on its way: Singularity Strike is a sun bomb that drags everything in as it climbs, then bursts.
 let arts=[];
 // Whichever comes first in this list is the shot.
 const RANK=['drake','beam','sun','saw','wave','grape','volt','hole','twin','nano'];
 const MIXES={
- drake:{beam:'Dragon breath',sun:'Solar wyrm',saw:'Razorback',wave:'Leviathan',grape:'Dragonfire',volt:'Storm dragon',hole:'Void serpent',twin:'Hydra',nano:'Mecha dragon'},
- beam:{sun:'Solar flare',saw:'Laser chainsaw',wave:'Skyline cutter',grape:'Prism cannon',volt:'Thunderlance',hole:'Event horizon',twin:'Trident',nano:'Meltdown'},
- sun:{saw:'Ring of fire',wave:'Sunset slash',grape:'Supernova',volt:'Solar storm',hole:'Black hole sun',twin:'Triple sunset',nano:'Dyson swarm'},
- saw:{wave:'Blade dance',grape:'Scrapstorm',volt:'Live wire',hole:'Void grinder',twin:'Buzz kill',nano:'Replicator'},
- wave:{grape:'Shatter wave',volt:'Shockwave',hole:'Riptide',twin:'Thousand cuts',nano:'Living tide'},
- grape:{volt:'Thundershot',hole:'Gravity bombs',twin:'Crossfire',nano:'Killer bees'},
- volt:{hole:'Dark storm',twin:'Twin thunder',nano:'Power grid'},
- hole:{twin:'Triple eclipse',nano:'Grey goo'},
- twin:{nano:'Hijack'}};
+ drake:{beam:'DRAGON BREATH',sun:'SOLAR WYRM',saw:'RAZORBACK',wave:'LEVIATHAN',grape:'DRAGONFIRE',volt:'STORM DRAGON',hole:'VOID SERPENT',twin:'HYDRA',nano:'MECHA DRAGON'},
+ beam:{sun:'SOLAR FLARE',saw:'LASER CHAINSAW',wave:'SKYLINE CUTTER',grape:'PRISM CANNON',volt:'THUNDERLANCE',hole:'EVENT HORIZON',twin:'TRIDENT',nano:'MELTDOWN'},
+ sun:{saw:'RING OF FIRE',wave:'SUNSET SLASH',grape:'SUPERNOVA',volt:'SOLAR STORM',hole:'SINGULARITY STRIKE',twin:'TRIPLE SUNSET',nano:'DYSON SWARM'},
+ saw:{wave:'BLADE DANCE',grape:'SCRAPSTORM',volt:'LIVE WIRE',hole:'VOID GRINDER',twin:'BUZZ KILL',nano:'REPLICATOR'},
+ wave:{grape:'SHATTER WAVE',volt:'SHOCKWAVE',hole:'RIPTIDE',twin:'THOUSAND CUTS',nano:'LIVING TIDE'},
+ grape:{volt:'THUNDERSHOT',hole:'GRAVITY BOMBS',twin:'CROSSFIRE',nano:'KILLER BEES'},
+ volt:{hole:'DARK STORM',twin:'TWIN THUNDER',nano:'POWER GRID'},
+ hole:{twin:'TRIPLE ECLIPSE',nano:'GREY GOO'},
+ twin:{nano:'HIJACK'}};
 const mixOf=l=>{if(!l||!l.length)return null;if(l.length<2)return{a:l[0],b:null,n:SOLO[l[0]].n};const[a,b]=[...l].sort((p,q)=>RANK.indexOf(p)-RANK.indexOf(q));return{a,b,n:MIXES[a][b]}};
 // What a weapon can take off a rival (out of 100) and off a boss (a share of its armour), all hits together.
 const CAP={volt:[13,.1],saw:[17,.14],drake:[23,.17],twin:[12,.08],mix:[44,.27]};
@@ -205,7 +205,7 @@ function mixIn(g,w,h){
  const q=clamp((t-.12)/.12,0,1),one=!m.b,s=one?48+26*q:48;for(const[d,o,p]of[[-1,a,m.a],[1,b,m.b]]){const X=w/2+d*(w*.5*(1-k)+(one?34*(1-q):34-q*6));g.save();g.translate(X|0,cy-d*4|0);g.scale(1-out,1-out);for(const[z,c]of[[3,INK],[0,'#ffffff']]){const i=icon16(o.p,c);for(const[e,f]of z?[[-z,0],[z,0],[0,-z],[0,z]]:[[0,0]])g.drawImage(i,-s/2+e,-s/2+f,s,s)}g.restore()}
  if(t>.17&&t<.4){const u=(t-.17)/.23;star(g,w/2,cy,30+u*70,u*2,'#ffffff');g.globalAlpha=1-u;ringPx(g,w/2,cy,u*w*.6,'#ffffff');g.globalAlpha=1}
  if(cutin.u&&t>.14){const S=CHARM[cutin.u],T=word(S,20,cutin.s),z=Math.min(1,(w-20)/T.width);g.save();g.translate(w/2,cy-(duo?56:76));g.rotate(-.07);g.scale(z,z);g.globalAlpha=1-out;slashWord(g,S,20,0,0,calm?9:(t-.14)*2.4,cutin.s);g.restore()}
- if(t>.2){const S=m.n.toUpperCase(),T=word(S,34,cutin.s,1.5),z=Math.min(1.15,(w-14)/T.width);g.translate(w/2,cy+(duo?66:88));g.rotate(-.07);g.scale(z,z);g.globalAlpha=1-out;slashWord(g,S,34,0,0,calm?9:(t-.2)*1.9,cutin.s,1.5)}g.restore()}
+ if(t>.2){const S=m.n,T=word(S,34,cutin.s,1.5),z=Math.min(1.15,(w-14)/T.width);g.translate(w/2,cy+(duo?66:88));g.rotate(-.07);g.scale(z,z);g.globalAlpha=1-out;slashWord(g,S,34,0,0,calm?9:(t-.2)*1.9,cutin.s,1.5)}g.restore()}
 
 /* ---- A module brick, and a module won ---- */
 // The one brick in a kaiju's wall that holds a module: a dark safe with light running round it, in the weapon's colour.
@@ -219,7 +219,7 @@ function trophy(l,done){
  const k=l[0],real=G,p=POW[k];buzz([40,30,40,30,160]);mode='prize';prize={k,t:0,next:1.7,real,left:l.slice(1),done};banner=null;hush1();
  G={...fresh(),demo:true,floor:Math.max(1,real.floor-1),kills:real.kills,mods:[k]};build();
  if(k==='nano')bricks.filter(b=>b.kind==='brick').sort(()=>Math.random()-.5).slice(0,5).forEach(b=>{b.kind='turret';b.hp=b.max=6});
- show(`<canvas id="gem" width="176" height="150" aria-hidden="true"></canvas>${big(p.n.toUpperCase().replace(' ','|'))}<p class="big">${p.s}</p><nav class="menu"><button class="go" id="take">Take it</button></nav>`,'prize');
+ show(`<canvas id="gem" width="176" height="150" aria-hidden="true"></canvas>${big(p.n.replace(' ','|'))}<p class="big">${p.s}</p><nav class="menu"><button class="go" id="take">Take it</button></nav>`,'prize');
  wipe();sfx.mod();sfx.slam();$('take').onclick=()=>{if(prize&&prize.t>.7)took()}}
 function took(){const o=prize;if(!o)return;prize=null;G=o.real;calmDown();rocks=[];drops=[];sfx.on();o.left.length?trophy(o.left,o.done):o.done()}
 function parade(dt){

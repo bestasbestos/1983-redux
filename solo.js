@@ -11,16 +11,16 @@ function mixLine(e,l){const m=mixOf(l),h=m&&huesOf(m);e.textContent=m?(m.b?'Comb
 // The two colours of a combo; a weapon alone burns in its own and a paler one.
 const huesOf=m=>[POW[m.a].c,m.b?POW[m.b].c:SOLO[m.a].c||hexMix(POW[m.a].c,'#ffffff',.6)];
 const SOLO={
- beam:{n:'Gigabeam',go(C){C.big=(C.big||1)*2.2;arts.push({k:'ram',C,i:0,t:0,x:pad.x,q:0,l:0,n:0});sfx.beam()}},
- sun:{n:'Red giant',c:'#ff4c80',go(C){C.big=(C.big||1)*2.1;arts.push({k:'orb',C,i:0,t:0,x:pad.x,y:padY()-80,r:6,v:90,hit:new Set,l:.1});sfx.sun()}},
- grape:{n:'Full auto',go(C){arts.push({k:'auto',C,t:0,n:0})}},
- nano:{n:'Locust swarm',go(C){for(let i=0;i<3;i++)arts.push({k:'pest',C,t:-i*.12,x:pad.x+(i-1)*50,y:padY()-24,vx:(i-1)*260,vy:-420,r:30,n:0,q:0,z:i*2.1});sfx.bees();sfx.goo()}},
- hole:{n:'Singularity',go(C){const l=prey().filter(b=>b.kind!=='boss'),n=l.length||1,x=l.length?l.reduce((a,b)=>a+mid(b)[0],0)/n:W/2,y=l.length?l.reduce((a,b)=>a+mid(b)[1],0)/n:H*.3;arts.push({k:'well',C,x:clamp(x,150,W-150),y,r:70,t:0,q:0,life:3.4,pop:1,l:.2});sfx.hole()}},
- wave:{n:'Moonrise',go(C){C.big=(C.big||1)*1.5;for(let i=0;i<3;i++)arts.push({k:'arc',C,t:-i*.34,x:pad.x,y:padY(),tilt:[0,.16,-.16][i],hit:new Set,l:0});sfx.wave()}},
- volt:{n:'Raijin',go(C){arts.push({k:'drums',C,t:0,n:0,q:.3,x:pad.x,lit:[]});sfx.volt()}},
- saw:{n:'Titan saw',c:'#8e9cd0',go(C){const a=-Math.PI/2+(pad.x>W/2?-1:1)*.36;C.big=(C.big||1)*2.1;arts.push({k:'saw',C,x:clamp(pad.x,110,W-110),y:padY()-140,vx:Math.cos(a)*640,vy:Math.sin(a)*640,r:38*C.big,t:0,life:5.2,q:0,l:9,gen:0,c:9});sfx.saw()}},
- drake:{n:'Dragon king',go(C){C.big=(C.big||1)*1.9;arts.push({k:'drake',C,i:0,t:0,x:pad.x,y:padY()-30,a:-Math.PI/2,p:[],hit:new Set,l:.4,n:0,eat:0});sfx.drake()}},
- twin:{n:'Shadow clan',go(C){for(const s of[-2,-1,1,2])arts.push({k:'twin',C,s,x:clamp(pad.x,80,W-80),y:padY()-(Math.abs(s)>1?112:66),t:0,w:duo?72:88,q:.3+Math.abs(s)*.2+(s>0?.1:0),life:duo?7.5:10});sfx.twin()}}};
+ beam:{n:'GIGABEAM',go(C){C.big=(C.big||1)*2.2;arts.push({k:'ram',C,i:0,t:0,x:pad.x,q:0,l:0,n:0});sfx.beam()}},
+ sun:{n:'RED GIANT',c:'#ff4c80',go(C){C.big=(C.big||1)*2.1;arts.push({k:'orb',C,i:0,t:0,x:pad.x,y:padY()-80,r:6,v:90,hit:new Set,l:.1});sfx.sun()}},
+ grape:{n:'FULL AUTO',go(C){arts.push({k:'auto',C,t:0,n:0})}},
+ nano:{n:'LOCUST SWARM',go(C){for(let i=0;i<3;i++)arts.push({k:'pest',C,t:-i*.12,x:pad.x+(i-1)*50,y:padY()-24,vx:(i-1)*260,vy:-420,r:30,n:0,q:0,z:i*2.1});sfx.bees();sfx.goo()}},
+ hole:{n:'SINGULARITY',go(C){const l=prey().filter(b=>b.kind!=='boss'),n=l.length||1,x=l.length?l.reduce((a,b)=>a+mid(b)[0],0)/n:W/2,y=l.length?l.reduce((a,b)=>a+mid(b)[1],0)/n:H*.3;arts.push({k:'well',C,x:clamp(x,150,W-150),y,r:70,t:0,q:0,life:3.4,pop:1,l:.2});sfx.hole()}},
+ wave:{n:'MOONRISE',go(C){C.big=(C.big||1)*1.5;for(let i=0;i<3;i++)arts.push({k:'arc',C,t:-i*.34,x:pad.x,y:padY(),tilt:[0,.16,-.16][i],hit:new Set,l:0});sfx.wave()}},
+ volt:{n:'RAIJIN',go(C){arts.push({k:'drums',C,t:0,n:0,q:.3,x:pad.x,lit:[]});sfx.volt()}},
+ saw:{n:'TITAN SAW',c:'#8e9cd0',go(C){const a=-Math.PI/2+(pad.x>W/2?-1:1)*.36;C.big=(C.big||1)*2.1;arts.push({k:'saw',C,x:clamp(pad.x,110,W-110),y:padY()-140,vx:Math.cos(a)*640,vy:Math.sin(a)*640,r:38*C.big,t:0,life:5.2,q:0,l:9,gen:0,c:9});sfx.saw()}},
+ drake:{n:'DRAGON KING',go(C){C.big=(C.big||1)*1.9;arts.push({k:'drake',C,i:0,t:0,x:pad.x,y:padY()-30,a:-Math.PI/2,p:[],hit:new Set,l:.4,n:0,eat:0});sfx.drake()}},
+ twin:{n:'SHADOW CLAN',go(C){for(const s of[-2,-1,1,2])arts.push({k:'twin',C,s,x:clamp(pad.x,80,W-80),y:padY()-(Math.abs(s)>1?112:66),t:0,w:duo?72:88,q:.3+Math.abs(s)*.2+(s>0?.1:0),life:duo?7.5:10});sfx.twin()}}};
 
 /* ---- Full auto: a stream of shot, swept from side to side ---- */
 STEP.auto=(o,dt)=>{
