@@ -111,8 +111,8 @@ function duoUi(){
 function duoClock(){
  const used=S=>S.i===duo.turned?G.mixed:S.mixed,q=duo.s.map(S=>[S.mods.map(k=>Math.ceil((S.cd[k]||0)*10)),used(S)]).join();if(q===shown)return;shown=q;
  for(const S of duo.s){const b=document.querySelector(`[data-d="${S.i}2"]`);if(b){b.classList.toggle('cool',used(S));b.style.setProperty('--t',used(S)?0:1)}}
- for(const S of duo.s)S.mods.forEach((k,j)=>{const b=document.querySelector(`[data-d="${S.i}${j}"]`),c=S.cd[k]||0,n=POW[k].cd;if(!b)return;if(b.classList.contains('cool')&&c<=0){b.classList.remove('rdy');void b.offsetWidth;b.classList.add('rdy')}
-  b.classList.toggle('cool',c>0);b.style.setProperty('--t',n?Math.max(0,1-c/n).toFixed(3):1);b.lastChild.textContent=c>0?n>900?'Used':Math.ceil(c):''})}
+ for(const S of duo.s)S.mods.forEach((k,j)=>{const b=document.querySelector(`[data-d="${S.i}${j}"]`),c=S.cd[k]||0,n=coolOf(k,S.mods);if(!b)return;if(b.classList.contains('cool')&&c<=0){b.classList.remove('rdy');void b.offsetWidth;b.classList.add('rdy')}
+  b.classList.toggle('cool',c>0);b.style.setProperty('--t',n?clamp(1-c/n,0,1).toFixed(3):1);b.lastChild.textContent=leftOf(k,c,S.mods)})}
 
 /* ---- Input: each half of the screen, and each tray, belongs to one player ---- */
 const duoTap=i=>as(i,()=>strike());
@@ -144,7 +144,7 @@ function duoPick(){
  halves(i=>`<div class="top">${big('LOADOUT',i)}<button class="sq" data-x aria-label="Back">${icon('M5 5L19 19M19 5L5 19','#ffffff')}</button><button class="go" data-r aria-pressed="false">Ready</button></div><p class="mixn" data-m></p><div class="ups ten" data-k></div><div class="ups" data-u></div>`);
  const draw2=i=>{const h=document.querySelector(`.h${i}`),p=picks[i],card=(k,on)=>`<button data-c="${k}" class="${on?'on':''}" aria-pressed="${on}" style="--c:${POW[k].c}">${icon(POW[k].p,on?'#ffffff':POW[k].c)}<b>${POW[k].n}</b></button>`;
   h.querySelector('[data-k]').innerHTML=MODS.map(k=>card(k,p.m.includes(k))).join('');h.querySelector('[data-u]').innerHTML=UPS.map(k=>card(k,p.u===k)).join('');
-  {const m=mixOf(p.m),e=h.querySelector('[data-m]');e.textContent=m?'Combo: '+m.n:'Two weapons make a combo';e.className=m?'mixn set':'mixn';e.style.cssText=m?`--c:${POW[m.a].c};--c2:${POW[m.b].c}`:''}const r=h.querySelector('[data-r]');NEON.dirty=1;r.classList.toggle('set',ready[i]);r.setAttribute('aria-pressed',ready[i])};
+  mixLine(h.querySelector('[data-m]'),p.m);const r=h.querySelector('[data-r]');NEON.dirty=1;r.classList.toggle('set',ready[i]);r.setAttribute('aria-pressed',ready[i])};
  draw2(0);draw2(1);
  $('ov').onclick=e=>{const h=e.target.closest('.half');if(!h||mode!=='kit')return;const i=+h.dataset.h,p=picks[i],c=e.target.closest('[data-c]');
   if(e.target.closest('[data-x]')){$('ov').onclick=null;title();return}

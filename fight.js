@@ -39,7 +39,7 @@ function foeStep(dt,going){
 let beam=null,sun=null,hole=null,wave=null,volley=[],pellets=[],bots=[],nanoT=0,flare=0;
 function calmDown(){beam=sun=hole=wave=null;volley=[];pellets=[];arts=[]}
 // A new floor finds every weapon recharged.
-function arm(){calmDown();const cold=Object.values(G.cd).some(v=>v>0);for(const k in G.cd)G.cd[k]=0;nanoT=.5;flare=0;bots=G.mods.includes('nano')?Array.from({length:calm?12:30},()=>({x:pad.x+Math.random()*40-20,y:padY(),vx:0,vy:-60,a:Math.random()*TAU})):[];return cold}
+function arm(){calmDown();const cold=Object.values(G.cd).some(v=>v>0);for(const k in G.cd)if(!duo||POW[k].cd>900)G.cd[k]=0;nanoT=.5;flare=0;bots=G.mods.includes('nano')?Array.from({length:(calm?12:30)*(alone('nano')?2:1)},()=>({x:pad.x+Math.random()*40-20,y:padY(),vx:0,vy:-60,a:Math.random()*TAU})):[];return cold}
 // Weapons melt iron, and take a share of a ship's armour so they matter as much late as early.
 const burn=(b,d,share=0,soft)=>{if(b.hp<=0||spared(b))return;if(b.kind==='iron'){b.hp=0;chips(b.x+31,b.y+14,'#8890a8',7)}else hurt(b,Math.ceil(b.kind==='boss'?Math.max(d*.35,b.max*share*.5):d),soft)};
 const mid=b=>[b.x+b.w/2,b.y+b.h/2];
@@ -54,7 +54,7 @@ const FIRE={
 function fire(i){
  if(i===2){fuse();return}const k=G.mods[i],s=shipOf();if(!k||!FIRE[k]||mode!=='play'||clearT||cutin||arrive||halted()||duo&&duo.wait>0)return;
  if(G.cd[k]>0||s&&s.away){sfx.no();return}
- G.cd[k]=POW[k].cd;versus=null;FIRE[k]();ui()}
+ G.cd[k]=k==='sun'&&alone(k)&&!(G.cd[k]<0)?-1:coolOf(k);versus=null;FIRE[k]();ui()}
 function weapons(dt,going){
  for(const k of G.mods)if(G.cd[k]>0&&going&&POW[k].cd<900){G.cd[k]-=dt;if(G.cd[k]<=0){G.cd[k]=0;sfx.ready();ui();const b=!duo&&document.querySelector(`[data-a="${G.mods.indexOf(k)}"]`);if(b)b.classList.add('rdy')}}
  const T=tierOf(G.floor),D=dmg(),F=foe&&!foe.out?foe:null;
@@ -72,7 +72,7 @@ function weapons(dt,going){
  pellets=pellets.filter(o=>!o.dead);
  if(hole){const B=hole;B.t+=dt;if((B.tick-=dt)<=0){B.tick=.12;for(const b of bricks)if(b.hp>0&&gap(b,B.x,B.y)<105)burn(b,D*.4,.006,true)}sweep((x,y)=>Math.hypot(x-B.x,y-B.y)<130);if(F)F.x+=clamp(B.x-F.x,-150*dt,150*dt);if(B.t>2.6){ring(B.x,B.y,200,POW.hole.c);sfx.boom();hole=null}}
  if(wave){const B=wave;B.y-=900*dt;const r=60+(padY()-B.y)*.75;for(const b of bricks)if(b.hp>0&&!B.hit.has(b)&&b.y+b.h>B.y&&Math.abs(B.x-clamp(B.x,b.x,b.x+b.w))<r){B.hit.add(b);burn(b,D*2.5,.12)}sweep((x,y)=>Math.abs(y-B.y)<40&&Math.abs(x-B.x)<r);if(F&&!B.f&&B.y<F.y+10&&Math.abs(F.x-B.x)<r+F.w/2){B.f=1;hitFoe(14)}if(B.y<-40)wave=null}
- if(bots.length&&going&&(nanoT-=dt)<=0){nanoT=.5;for(const b of bricks)if(b.hp>0&&(b.kind==='turret'&&!ours(b)||b.kind==='boss')){if(b.kind==='boss')burn(b,1,.004,true);else{b.hp-=b.max*.1;b.flash=.05;if(b.hp<=0)rebuild(b)}}hitFoe(duo?.13:.3)}
+ if(bots.length&&going&&(nanoT-=dt)<=0){nanoT=alone('nano')?.25:.5;if(alone('nano'))nibble();for(const b of bricks)if(b.hp>0&&(b.kind==='turret'&&!ours(b)||b.kind==='boss')){if(b.kind==='boss')burn(b,1,.004,true);else{b.hp-=b.max*.1;b.flash=.05;if(b.hp<=0)rebuild(b)}}hitFoe(duo?.13:.3)}
  artsStep(dt)}
 function duel(dt,going){foeStep(dt,going);weapons(dt,going)}
 
@@ -100,7 +100,7 @@ function arena(g,w,h,dt,pul){
  if(sun){const o=sun,X=P(o.x),y=P(o.y);if(o.t<1)for(let i=0;i<22;i++){const a=i*2.4+time,d=P(o.r)+(1-(o.t*2.2+i/22)%1)*80;bx(g,X+Math.cos(a)*d|0,y+Math.sin(a)*d|0,2,2,i%2?'#ffd24a':'#ff6a2c')}else for(let i=1;i<5;i++){g.globalAlpha=.3-i*.05;disc(g,X,y+i*13,P(o.r)*(1-i*.13),i%2?'#ff4c80':'#ff8a3c')}g.globalAlpha=1;neonSun(g,X,y,P(o.r),time)}
  artsDraw(g,w,h);
  // nanobots swarm whatever they are eating
- if(bots.length){const l=[];for(const b of bricks)if(b.hp>0&&(b.kind==='turret'&&!ours(b)||b.kind==='boss'))l.push(b);if(foe&&!foe.out)l.push(foe);
+ if(bots.length){const l=[];for(const b of bricks)if(b.hp>0&&(b.kind==='turret'&&!ours(b)||b.kind==='boss'))l.push(b);if(foe&&!foe.out)l.push(foe);const m=meal();if(m)l.push(m,m);
   bots.forEach((o,i)=>{const t=l[i%Math.max(1,l.length)],[a,b]=!t?[pad.x,padY()-20]:t.kind?mid(t):[t.x,t.y],s=t&&t.kind==='boss'?90:t?34:46;o.a+=dt*(3+i%4);const p=a+Math.cos(o.a+i)*s,q=b+Math.sin(o.a*1.3+i*2)*s*.45;o.vx+=((p-o.x)*26-o.vx*7)*dt;o.vy+=((q-o.y)*26-o.vy*7)*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;const X=P(o.x),y=P(o.y);bx(g,X-P(o.vx*.03),y-P(o.vy*.03),1,1,'#2aa88c');bx(g,X-1,y-1,4,4,INK);bx(g,X,y,2,2,i%5?POW.nano.c:'#ffffff')})}
  if(flare>0&&!(duo&&duo.turned)){g.globalAlpha=Math.min(1,flare)*(calm?.25:.85);bx(g,0,0,w,h,flare>.6?'#ffffff':'#ffb46a');g.globalAlpha=1;flare-=dt*3.4}}
 // The opponent's health runs along the top beam. A white tail shows the last hit.

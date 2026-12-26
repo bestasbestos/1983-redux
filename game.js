@@ -298,9 +298,9 @@ function loadout(word,done,back){
  mode='kit';worn=mods(G.mods).filter(k=>locker.includes(k)).slice(0,2);
  show(`<div class="top">${big('LOADOUT')}<p class="big" id="worn" aria-live="polite"></p></div><p class="mixn" id="mixn"></p><div class="kit" id="kit"></div><nav class="menu"><button class="go" id="off">${word}</button>${back?'<button class="go" id="back">Back</button>':''}</nav>`);
  kitDraw=()=>{const at=document.activeElement&&document.activeElement.dataset.k;
-  $('worn').textContent=worn.length+'/2';{const m=mixOf(worn);$('mixn').textContent=m?'Combo: '+m.n:'Two weapons make a combo';$('mixn').style.cssText=m?`--c:${POW[m.a].c};--c2:${POW[m.b].c}`:'';$('mixn').className=m?'mixn set':'mixn'}
+  $('worn').textContent=worn.length+'/2';{mixLine($('mixn'),worn)}
   $('kit').innerHTML=MODS.map(k=>{const p=POW[k],on=worn.includes(k),nu=spoils.includes(k);
-   return nu||locker.includes(k)?`<button data-k="${k}" class="${nu?'nu':on?'on':''}" style="--c:${p.c}"${nu?'':` aria-pressed="${on}"`}>${icon(p.p,on||nu?'#ffffff':p.c)}<span><b>${p.n}</b>${nu?'<em>Secure</em>':p.s}</span></button>`:'<div aria-label="Not found yet">?</div>'}).join('');
+   return nu||locker.includes(k)?`<button data-k="${k}" class="${nu?'nu':on?'on':''}" style="--c:${p.c}"${nu?'':` aria-pressed="${on}"`}>${icon(p.p,on||nu?'#ffffff':p.c)}<span><b>${p.n}</b>${nu?'<em>Secure</em>':on?oftenOf(k,worn):p.s}</span></button>`:'<div aria-label="Not found yet">?</div>'}).join('');
   NEON.dirty=1;
   if(at){const b=$('kit').querySelector(`[data-k="${at}"]`);if(b)b.focus({preventScroll:true})}};
  kitDraw();
@@ -337,7 +337,7 @@ function over(){
  show(`${big('GAME|OVER')}<p class="big">Floor ${G.floor}. ${G.score.toLocaleString()} points${G.score>old?'. New best':''}</p>${G.found.length?`<p class="big lost">Lost ${G.found.map(k=>POW[k].n).join(', ')}</p>`:''}<nav class="menu"><button class="go" id="again">Again</button><button class="go" id="home">Title</button></nav>`);$('home').onclick=title;$('again').onclick=setOut;
  // a lost run takes what it was carrying with it
  G.found=[];ui()}
-const held=()=>{const m=mixOf(G.mods),c=(k,t)=>`<li style="--c:${POW[k].c}">${POW[k].n}${t}</li>`,l=[...G.mods.map(k=>c(k,'')),...(m?[`<li style="--c:${POW[m.a].c};--c2:${POW[m.b].c}">${m.n}${G.mixed?', used':''}</li>`]:[]),...G.found.map(k=>c(k,', not secured')),...(G.power?[c(G.power.id,' '+ROM[G.power.t])]:[]),...Object.keys(G.rel).map(k=>`<li>${REL[k].n}${G.rel[k]>1?' ×'+G.rel[k]:''}</li>`)];return l.length?`<ul class="chips">${l.join('')}</ul>`:''};
+const held=()=>{const m=mixOf(G.mods),c=(k,t)=>`<li style="--c:${POW[k].c}">${POW[k].n}${t}</li>`,l=[...G.mods.map(k=>c(k,'')),...(m?[`<li style="--c:${huesOf(m)[0]};--c2:${huesOf(m)[1]}">${m.n}${G.mixed?', used':''}</li>`]:[]),...G.found.map(k=>c(k,', not secured')),...(G.power?[c(G.power.id,' '+ROM[G.power.t])]:[]),...Object.keys(G.rel).map(k=>`<li>${REL[k].n}${G.rel[k]>1?' ×'+G.rel[k]:''}</li>`)];return l.length?`<ul class="chips">${l.join('')}</ul>`:''};
 function pause(){
  if(mode==='pause'){mode='play';ease=0;wake();hide();return}if(mode!=='play')return;mode='pause';keys={};
  show(`${big('PAUSED')}<nav class="menu"><button class="go" id="res">Resume</button>${['music','sfx','calm'].map(k=>`<button class="go" id="o-${k}">${optText(k)}</button>`).join('')}<button class="go" id="quit">${duo?'Quit match':'Quit run'}</button></nav>${duo?'':held()}`);
@@ -358,7 +358,7 @@ let shown='';function clock(){
  if(duo){duoClock();return}
  const u=G.power,q=[u?Math.ceil(u.left*10):0,...G.mods.map(k=>Math.ceil((G.cd[k]||0)*10)),G.mixed].join();if(q===shown)return;shown=q;
  if(u&&$('left')){$('pow').firstChild.style.setProperty('--t',(u.left/HOLD).toFixed(3));$('left').textContent=Math.ceil(u.left)}
- document.querySelectorAll('[data-a]').forEach(b=>{if(b.dataset.a==='2'){b.classList.toggle('cool',!!G.mixed);b.style.setProperty('--t',G.mixed?0:1);return}const k=G.mods[b.dataset.a],p=POW[k],c=G.cd[k]||0;b.classList.toggle('cool',c>0);b.style.setProperty('--t',p.cd?Math.max(0,1-c/p.cd).toFixed(3):1);b.lastChild.textContent=c>0?p.cd>900?'Used':Math.ceil(c):''})}
+ document.querySelectorAll('[data-a]').forEach(b=>{if(b.dataset.a==='2'){b.classList.toggle('cool',!!G.mixed);b.style.setProperty('--t',G.mixed?0:1);return}const k=G.mods[b.dataset.a],p=POW[k],c=G.cd[k]||0;b.classList.toggle('cool',c>0);b.style.setProperty('--t',p.cd?clamp(1-c/coolOf(k),0,1).toFixed(3):1);b.lastChild.textContent=leftOf(k,c)})}
 const optText=k=>k==='calm'?`Effects: ${calm?'calm':'full'}`:`${k==='sfx'?'Sounds':'Music'}: ${opt[k]?'on':'off'}`;
 function keepOpt(){mem.set('opt',{...opt,calm});volumes();muteUi()}
 function toggleSound(){const on=!(opt.music||opt.sfx);opt.music=opt.sfx=on;wake();keepOpt()}
