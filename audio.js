@@ -34,8 +34,6 @@ function wake(){
    BUF.snare=makeBuf(6000,(i,t)=>Math.tanh((N()*Math.exp(-t*15)*.8+Math.sin(TAU*(195*t+1.2*(1-Math.exp(-t*60))))*Math.exp(-t*20))*1.8));
    BUF.hat=makeBuf(1500,(i,t)=>(N()-N())*.5*Math.exp(-t*80));BUF.ohat=makeBuf(5000,(i,t)=>(N()-N())*.5*Math.exp(-t*17));
    BUF.tom=makeBuf(5000,(i,t)=>Math.sin(TAU*(100*t+1.5*(1-Math.exp(-t*20))))*Math.exp(-t*13));BUF.crash=makeBuf(30000,(i,t)=>(N()-N())*.5*Math.exp(-t*3.2));BUF.china=makeBuf(14000,(i,t)=>Math.tanh((N()-N())*(1+Math.sin(TAU*430*t)))*.7*Math.exp(-t*7));
-   // a crowd shouting: four throats and some breath through a mouth that closes from "eh" to "ee"
-   {const v=[1,1.02,1.27,.76].map(r=>({r,p:Math.random()})),Z=[0,1,2].map(()=>({l:0,b:0})),A=[620,1750,2600],E=[330,2200,3000];BUF.hey=makeBuf(7000,(i,t)=>{const u=Math.min(1,t/.2);let s=0;for(const o of v){o.p=(o.p+235*o.r*(1.06-.2*u)/22050)%1;s+=o.p*2-1}s=s/4+N()*.35;let y=0;Z.forEach((z,j)=>{const c=2*Math.sin(Math.PI*(A[j]+(E[j]-A[j])*u)/22050);z.l+=c*z.b;z.b+=c*(s-z.l-.2*z.b);y+=z.b*[1,.8,.4][j]});return Math.tanh(y*1.3)*Math.min(1,t/.012)*Math.min(1,Math.exp(-(t-.14)*16))})}
    BUF.boom=makeBuf(22050,(i,t)=>Math.sin(TAU*(34*t+6*(1-Math.exp(-t*14))))*Math.exp(-t*4.2));
    BUF.rise=makeBuf(44100,(i,t)=>N()*Math.pow(t/2,2)*.6);
    M.next=M.anchor=ac.currentTime+.08;setInterval(tick,30);volumes()}
@@ -47,12 +45,12 @@ const SR=32000,TONES=new Map;
 function sample(name,m,len,per=0){
  const I=INST[name],L=Math.max(len,I.a+(I.s?0:I.d)),key=name+m+'/'+Math.round(L*200)+'/'+Math.round(per*200);let hit=TONES.get(key);if(hit)return hit;
  if(TONES.size>900)for(const k of[...TONES.keys()].slice(0,250))TONES.delete(k);
- const n=Math.ceil((L+I.r)*SR),d=new Float32Array(n),vs=I.o.map(([s,w,v],i)=>({q:hz(m+s)/SR,w,v,p:i*.37%1})),tot=vs.reduce((a,v)=>a+v.v,0);let lo=0,bd=0;const V=I.vow&&I.vow.map(([f,g])=>({c:2*Math.sin(Math.PI*f/SR),g,l:0,b:0}));
+ const n=Math.ceil((L+I.r)*SR),d=new Float32Array(n),vs=I.o.map(([s,w,v],i)=>({q:hz(m+s)/SR,w,v,p:i*.37%1})),tot=vs.reduce((a,v)=>a+v.v,0);let lo=0,bd=0;
  const blep=(p,q)=>p<q?(p/=q,p+p-p*p-1):p>1-q?(p=(p-1)/q,p*p+p+p+1):0;
  for(let i=0;i<n;i++){const t=i/SR,vb=I.vib&&t>.16?1+.007*I.vib*Math.sin(TAU*6.2*t)*Math.min(1,(t-.16)*5):1;let s=0;
   for(const o of vs){const q=o.q*vb;o.p+=q;if(o.p>=1)o.p-=1;const p=o.p;s+=o.v*(o.w==='w'?2*p-1-blep(p,q):o.w==='q'?(p<.5?1:-1)+blep(p,q)-blep((p+.5)%1,q):o.w==='t'?4*Math.abs(p-.5)-1:Math.sin(TAU*p))}
-  s/=tot;if(I.br)s+=I.br*(Math.random()*2-1);if(V){let y=0;for(const o of V){o.l+=o.c*o.b;o.b+=o.c*(s-o.l-.16*o.b);y+=o.b*o.g}s=y*.55}const fc=per?150+2600*Math.pow(.5-.5*Math.cos(TAU*t/per),2):I.f*(1+(I.fe||0)*Math.exp(-t*22)),c=2*Math.sin(Math.PI*Math.min(.16,fc/SR));
-  lo+=c*bd;const hi=s-lo-(per?.35:.9)*bd;bd+=c*hi;let y=lo;if(I.k)y=Math.tanh(y*I.k)/Math.tanh(I.k*.8);
+  s/=tot;if(I.br)s+=I.br*(Math.random()*2-1);const fc=per?150+2600*Math.pow(.5-.5*Math.cos(TAU*t/per),2):I.f*(1+(I.fe||0)*Math.exp(-t*22)),c=2*Math.sin(Math.PI*Math.min(.16,fc/SR));
+  lo+=c*bd;const hi=s-lo-.9*bd;bd+=c*hi;let y=lo;if(I.k)y=Math.tanh(y*I.k)/Math.tanh(I.k*.8);
   const e=t<I.a?t/I.a:t<I.a+I.d?1-(1-I.s)*(t-I.a)/I.d:I.s;d[i]=y*e*(t>L?Math.max(0,1-(t-L)/I.r):1)}
  hit=ac.createBuffer(1,n,SR);hit.getChannelData(0).set(d);TONES.set(key,hit);return hit}
 function play(t,buf,v,out,rate=1){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf;s.playbackRate.value=rate;g.gain.value=v;s.connect(g);g.connect(out);s.start(t);return g}
