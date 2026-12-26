@@ -9,7 +9,8 @@ let H=860;
 const ROM=['','I','II','III','IV','V'],LAST=16;
 
 /* ---- Data ---- */
-// Each world lasts four floors and ends with a ship; its number is also the tier of what you find there.
+// A run is counted in floors. The player sees them as stages of four sections, the last one a kaiju's: each stage is a world
+// of its own and ends with a ship; its number is also the tier of what you find there.
 // The game's own colours: menus, lettering, blades and the frame. Worlds only colour their scenery and bricks.
 // Two fires. Yours is blue with a white core, the rival's light purple with a black core. Blue goes with white and
 // purple with black, everywhere: the three are never striped together.
@@ -17,12 +18,13 @@ const BLUE='#2a86ff',LILA='#b48cff',VIO='#6a3ae0',INK='#0d0728',COAL='#07030f';
 const TONE=[{glow:BLUE,deep:'#1a3ac8',body:BLUE,pale:'#9cc8ff',core:'#ffffff'},{glow:'#8a56ff',deep:VIO,body:LILA,pale:'#dccbff',core:COAL}],own=()=>TONE[duo&&duo.turned?1:0];
 const CAVES=[
  {name:'Neon district'},{name:'Bamboo grid'},{name:'Moon rooftops'},{name:'Night market'},{name:'Shadow core'}];
+const stageOf=f=>Math.ceil(f/4),partOf=f=>(f-1)%4+1,spot=f=>`${stageOf(f)}-${partOf(f)}`;
 const caveOf=f=>Math.min(4,Math.floor((f-1)/4)),tierOf=f=>caveOf(f)+1;
 // v = strength at tier I..V, from = first tier it appears in.
 // mod: a loadout weapon. Rare, won from a ship, kept for good, worn for a whole run. cd: seconds to recharge.
 // The others are power-ups: small, caught from bricks, one at a time, gone after HOLD seconds.
 const HOLD=30,POW={
- beam:{n:'Hyper beam',from:1,c:'#28a8ff',cd:45,mod:1,s:'Every 45 s',p:'M9 20V2M15 20V2M4 21H20M12 2V17'},
+ beam:{n:'Hyper Cannon',from:1,c:'#28a8ff',cd:45,mod:1,s:'Every 45 s',p:'M9 20V2M15 20V2M4 21H20M12 2V17'},
  sun:{n:'Sun bomb',from:1,c:'#ff9040',cd:999,mod:1,s:'Once a round',p:'M4 13a8 8 0 0 1 16 0M2 13H22M5 17H19M8 21H16'},
  grape:{n:'Grapeshot',from:1,c:'#ffe45c',cd:30,mod:1,s:'Every 30 s',p:'M12 15V3M9 15L3 6M15 15L21 6M8 21H16V18H8Z'},
  nano:{n:'Nanobots',from:1,c:'#5cf4c8',mod:1,s:'Always on',p:'M12 2L15.500 4V8L12 10L8.500 8V4ZM6 13L9.500 15V19L6 21L2.500 19V15ZM18 13L21.500 15V19L18 21L14.500 19V15Z'},
@@ -43,12 +45,12 @@ const REL={
  oak:{n:'Long reach',d:'Your paddle is 12% longer for the whole run.',max:4,p:POW.wide.p},
  core:{n:'Steel core',d:'Balls hit for 1 extra damage for the whole run.',max:4,p:POW.heavy.p},
  nose:{n:'Night sight',d:'Bricks hiding something are marked.',max:1,p:'M2 12C7 5 17 5 22 12C17 19 7 19 2 12ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'},
- vein:{n:'Black market',d:'One more hidden power-up on floors without a kaiju.',max:3,p:'M12 3L20 9L12 21L4 9ZM4 9H20M9 9L12 21L15 9'},
+ vein:{n:'Black market',d:'One more hidden power-up in sections without a kaiju.',max:3,p:'M12 3L20 9L12 21L4 9ZM4 9H20M9 9L12 21L15 9'},
  luck:{n:'Lucky charm',d:'Power-ups are 25% more likely to be a tier higher.',max:3,p:'M12 3L15 9L21 10L16.500 14L18 21L12 17.500L6 21L7.500 14L3 10L9 9Z'},
  fuse:{n:'Short fuse',d:'Broken bricks have 8% more chance to explode.',max:3,p:'M4 15a6 6 0 1 0 12 0a6 6 0 1 0-12 0M14 10L17 7C18 4 20 6 21 3'},
  hat:{n:'Shadow cloak',d:'Enemy shots no longer damage your paddle.',max:1,p:'M12 3L6 9L3 21H21L18 9ZM12 11V21'},
- wind:{n:'Second wind',d:'The first ball you drop on each floor bounces back.',max:1,p:'M3 9H14a3 3 0 1 0-3-3M3 14H18a3 3 0 1 1-3 3M3 19H9'},
- kit:{n:'Ninja tools',d:'Start every floor with a power-up.',max:1,p:'M3 9H21V20H3ZM8 9V5H16V9M3 14H21'}};
+ wind:{n:'Second wind',d:'The first ball you drop in each section bounces back.',max:1,p:'M3 9H14a3 3 0 1 0-3-3M3 14H18a3 3 0 1 1-3 3M3 19H9'},
+ kit:{n:'Ninja tools',d:'Start every section with a power-up.',max:1,p:'M3 9H21V20H3ZM8 9V5H16V9M3 14H21'}};
 
 /* ---- Saves and sound ---- */
 // Storage keys keep the game's first name so existing runs and best scores still load.
@@ -116,7 +118,7 @@ function build(next){
  const open=MODS.filter(k=>!locker.includes(k)&&!G.found.includes(k)),near=open.filter(k=>POW[k].from<=tierOf(f)),pool=near.length?near:open;
  if(boss&&!G.demo&&pool.length&&plain.length&&G.got!==block()&&rngOf(G.seed+f*31337)()<.4)plain[r()*plain.length|0].hide={id:pool[r()*pool.length|0],mod:1};
  if(boss)bricks.push(newKaiju(f));
- layWall();total=bricks.reduce((a,b)=>a+(b.kind==='iron'?0:b.hp),0);heat=0;fever=false;cuts=[];slashes=[];whips=[];tags=[];doom=[];cutin=null;charge=3;ppu.mos=12;if(!G.demo)wipe();M.want=boss?5:c;
+ layWall();total=bricks.reduce((a,b)=>a+(b.kind==='iron'?0:b.hp),0);heat=0;fever=false;cuts=[];slashes=[];whips=[];tags=[];doom=[];cutin=null;charge=3;ppu.mos=12;if(!G.demo)wipe();if(mode!=='prize')M.want=G.demo?TITLE:songOf(f);
  pad={x:pad?pad.x:W/2,v:0,w:112,hurt:0,bob:0};pad.w=padW();
  if(rel('kit')&&(next||!G.power)&&!G.demo){const had=G.power&&G.power.id;let o;do o=makePower(Math.random);while(o.id===had);G.power=lit(o)}
  const cold=arm();serve();save();theme();ui();if(cold)for(const b of $('mods').querySelectorAll('.ab'))b.classList.add('rdy')}
@@ -288,7 +290,7 @@ function hide(){NEON.l=[];ptr.clear();lead=null;if(duo)duo.lead=[null,null];$('o
 function title(){if(duo)duoEnd();G=fresh();G.demo=true;build();mode='title';titleMenu();entrance()}
 function titleMenu(){
  const s=mem.get('run');
- show(`${big('1983:|REDUX',2,1)}<nav class="menu">${s?`<button class="go" id="cont">Continue <small>Floor ${+s.floor}</small></button>`:''}<button class="go" id="new">New run</button><button class="go" id="two">2 players</button></nav>${best.floor?`<p class="big">Best ${best.score.toLocaleString()}</p>`:''}${window.claude?'<claude-share class="shr"></claude-share>':''}`,'title');
+ show(`${big('1983:|REDUX',2,1)}<nav class="menu">${s?`<button class="go" id="cont">Continue <small>Stage ${spot(+s.floor)}</small></button>`:''}<button class="go" id="new">New run</button><button class="go" id="two">2 players</button></nav>${best.floor?`<p class="big">Best ${best.score.toLocaleString()}</p>`:''}${window.claude?'<claude-share class="shr"></claude-share>':''}`,'title');
  $('new').onclick=setOut;$('two').onclick=duoPick;if(s)$('cont').onclick=()=>begin(s)}
 // The loadout screen: secure what the last kaiju's wall gave up, then wear up to two modules.
 // spoils: modules just won and not yet picked up on that screen.
@@ -314,7 +316,7 @@ function loadout(word,done,back){
  $('off').onclick=()=>{spoils=[];mem.set('worn',worn);G.mods=worn;done()};if(back)$('back').onclick=back;ui()}
 const clean=s=>({cd:Object.fromEntries(MODS.map(k=>[k,+(s.cd||{})[k]||0])),mods:mods(s.mods).slice(0,2),found:mods(s.found),rel:Object.fromEntries(Object.entries(s.rel||{}).filter(([k])=>REL[k])),power:s.power&&UPS.includes(s.power.id)&&s.power.left>0?s.power:null});
 function begin(s){wake();G={...fresh(),...(s?{...s,...clean(s)}:{mods:locker.length?worn:[]}),demo:false};mode='play';hide();build();intro()}
-function intro(){const f=G.floor,b=f%4===0;if(b)arriveStart(shipOf());else if(calm)shout('FLOOR '+f,.5);else versus={t:-.3,a:RIVALS[caveOf(f)],b:'FLOOR '+f};
+function intro(){const f=G.floor,b=f%4===0,n=partOf(f)===1?'STAGE '+stageOf(f):'SECTION '+partOf(f);if(b)arriveStart(shipOf());else if(calm)shout(n,.5);else versus={t:-.3,a:RIVALS[caveOf(f)],b:n};
  if(f>1&&(f-1)%4===0)say(`${cave().name}. Tier ${ROM[tierOf(f)]} power-ups.`,{h:cave().name,s:`Tier ${ROM[tierOf(f)]} power-ups`,c:'#ffa04c',p:TOWN,hold:2.8})}
 function cleared(){
  // every floor cleared gives a heart back, up to the five a run starts with; a kaiju gives one on top
@@ -330,11 +332,11 @@ function reward(boss){
 function pick(boss){
  mode='pick';const r=rngOf(G.seed+G.floor*104729),pool=Object.keys(REL).filter(k=>rel(k)<REL[k].max),c=[];while(c.length<3&&pool.length)c.push(pool.splice(r()*pool.length|0,1)[0]);
  const next=G.floor+1;
- show(`${big(boss?kname(kingOf(G.floor),G.floor)+'|DOWN':`FLOOR ${G.floor}|CLEAR`)}${boss?`<p class="lore">${KAIJU[kingOf(G.floor)].end}</p>`:''}<div class="cards">${c.map(k=>`<button data-k="${k}"><i>${icon(REL[k].p,'#ffffff',k==='heart')}</i><b>${REL[k].n}</b><span>${REL[k].d}</span></button>`).join('')}</div>`);
- $('ov').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;G.rel[k]=rel(k)+1;if(k==='heart')G.lives++;sfx.relic();const go=()=>{G.floor++;mode='play';hide();build(true);intro()};boss&&locker.length?loadout('Next floor',go):go()});ui()}
+ show(`${big(boss?kname(kingOf(G.floor),G.floor)+'|DOWN':`SECTION ${partOf(G.floor)}|CLEAR`)}${boss?`<p class="lore">${KAIJU[kingOf(G.floor)].end}</p>`:''}<div class="cards">${c.map(k=>`<button data-k="${k}"><i>${icon(REL[k].p,'#ffffff',k==='heart')}</i><b>${REL[k].n}</b><span>${REL[k].d}</span></button>`).join('')}</div>`);
+ $('ov').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;G.rel[k]=rel(k)+1;if(k==='heart')G.lives++;sfx.relic();const go=()=>{G.floor++;mode='play';hide();build(true);intro()};boss&&locker.length?loadout('Next stage',go):go()});ui()}
 function over(){
  const old=best.score;record();mode='over';mem.set('run',null);forgive(G.floor<4?2:1);
- show(`${big('GAME|OVER')}<p class="big">Floor ${G.floor}. ${G.score.toLocaleString()} points${G.score>old?'. New best':''}</p>${G.found.length?`<p class="big lost">Lost ${G.found.map(k=>POW[k].n).join(', ')}</p>`:''}<nav class="menu"><button class="go" id="again">Again</button><button class="go" id="home">Title</button></nav>`);$('home').onclick=title;$('again').onclick=setOut;
+ show(`${big('GAME|OVER')}<p class="big">Stage ${spot(G.floor)}. ${G.score.toLocaleString()} points${G.score>old?'. New best':''}</p>${G.found.length?`<p class="big lost">Lost ${G.found.map(k=>POW[k].n).join(', ')}</p>`:''}<nav class="menu"><button class="go" id="again">Again</button><button class="go" id="home">Title</button></nav>`);$('home').onclick=title;$('again').onclick=setOut;
  // a lost run takes what it was carrying with it
  G.found=[];ui()}
 const held=()=>{const m=mixOf(G.mods),c=(k,t)=>`<li style="--c:${POW[k].c}">${POW[k].n}${t}</li>`,l=[...G.mods.map(k=>c(k,'')),...(m?[`<li style="--c:${huesOf(m)[0]};--c2:${huesOf(m)[1]}">${m.n}${G.mixed?', used':''}</li>`]:[]),...G.found.map(k=>c(k,', not secured')),...(G.power?[c(G.power.id,' '+ROM[G.power.t])]:[]),...Object.keys(G.rel).map(k=>`<li>${REL[k].n}${G.rel[k]>1?' ×'+G.rel[k]:''}</li>`)];return l.length?`<ul class="chips">${l.join('')}</ul>`:''};
@@ -345,8 +347,8 @@ function pause(){
 function say(t,o){if(!G.demo&&!duo)notice(t,o)}
 function ui(){
  if(duo||mode==='prize')return;
- $('floor').textContent='Floor '+G.floor;$('place').textContent=cave().name;$('score').textContent=G.score.toLocaleString();
- $('best').textContent=best.floor?`Best ${best.score.toLocaleString()}, floor ${best.floor}`:'';
+ $('floor').textContent='Stage '+spot(G.floor);$('place').textContent=cave().name;$('score').textContent=G.score.toLocaleString();
+ $('best').textContent=best.floor?`Best ${best.score.toLocaleString()}, stage ${spot(best.floor)}`:'';
  $('lives').innerHTML=icon(REL.heart.p,'#ff3b30',true).repeat(G.lives>3?1:Math.max(0,G.lives))+(G.lives>3?`<b>${G.lives}</b>`:'');$('lives').setAttribute('aria-label',G.lives+' lives');
  $('relics').innerHTML=Object.keys(G.rel).length?'<h3>Relics</h3>'+Object.keys(G.rel).map(k=>REL[k].n+(G.rel[k]>1?' ×'+G.rel[k]:'')).join(', '):'';
  const u=G.power;

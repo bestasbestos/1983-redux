@@ -39,7 +39,7 @@ function duoRound(){
  layWall();total=bricks.reduce((a,b)=>a+(b.kind==='iron'?0:b.hp),0);
  for(const S of duo.s){Object.assign(S,{hp:100,lag:1,flash:0,out:false,power:null,charge:3,combo:0,whips:[],mixed:false,hack:0,ice:0});Object.assign(S.pad,{x:W/2,w:112,hurt:0,bob:0,kv:0,sw:0,tr:null});S.perk.saves=+(S.perk.id==='net');S.cd=Object.fromEntries(S.mods.map(m=>[m,POW[m].cd<900?6:0]))}
  load();for(const i of[0,1])as(i,arm);balls=[newBall(0),newBall(1)];
- const n='ROUND '+(duo.s[0].wins+duo.s[1].wins+1);versus={t:-.25,a:n,b:n};ppu.mos=12;wipe();M.want=caveOf(G.floor);theme();duoUi()}
+ const n='ROUND '+(duo.s[0].wins+duo.s[1].wins+1);versus={t:-.25,a:n,b:n};ppu.mos=12;wipe();M.want=DUEL;theme();duoUi()}
 function harm(i,d){const S=duo.s[i];if(clearT||S.out)return;S.hp-=d*HIT;if(d>=4)S.flash=.14;if(S.hp<=0&&duo.out<0)duo.out=i}
 // A ball got past seat i.
 function lost(b,i,d){
@@ -139,7 +139,7 @@ let picks=null;
 function halves(f){
  const ov=$('ov');ov.className='split'+(sideBySide()?' lr':'');ov.innerHTML=blazeCv+[1,0].map(i=>`<section class="half h${i}" data-h="${i}" aria-label="Player ${i+1}">${f(i)}</section>`).join('');ov.hidden=false;ignite()}
 function duoPick(){
- wake();if(duo)duoEnd();mode='kit';const old=mem.get('duo'),ready=[false,false];
+ wake();if(duo)duoEnd();mode='kit';M.want=DUEL;const old=mem.get('duo'),ready=[false,false];
  picks=[{m:['beam','grape'],u:'wide'},{m:['sun','nano'],u:'seek'}].map((d,i)=>{const o=(Array.isArray(old)&&old[i])||d,m=mods(o.m).slice(0,2);return{m:m.length?m:d.m,u:UPS.includes(o.u)?o.u:d.u}});
  halves(i=>`<div class="top">${big('LOADOUT',i)}<button class="sq" data-x aria-label="Back">${icon('M5 5L19 19M19 5L5 19','#ffffff')}</button><button class="go" data-r aria-pressed="false">Ready</button></div><p class="mixn" data-m></p><div class="ups ten" data-k></div><div class="ups" data-u></div>`);
  const draw2=i=>{const h=document.querySelector(`.h${i}`),p=picks[i],card=(k,on)=>`<button data-c="${k}" class="${on?'on':''}" aria-pressed="${on}" style="--c:${POW[k].c}">${icon(POW[k].p,on?'#ffffff':POW[k].c)}<b>${POW[k].n}</b></button>`;
