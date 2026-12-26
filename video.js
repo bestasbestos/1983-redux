@@ -220,7 +220,7 @@ function side(g,w,h,dt,pul){
  bx(g,0,h-3,w,3,'#0a0818');bx(g,0,h-3,w,1,'#8890b0');
  const lc=css(G.power?lamp.p:lamp.a);for(const o of whips)if(o.t>=0){const e=clamp(o.t/.08,.05,1),z=clamp((o.t-.08)/.18,0,1),a=P(pad.x)+P(pad.w)*o.s*.9,b=P(padY()),c=P(o.x),d=P(o.y),l=Math.hypot(c-a,d-b)||1,q=[a,b,c,d,(a+c)/2-(d-b)/l*o.bend*.5,(b+d)/2+(c-a)/l*o.bend*.5,1],m=1-e;
   g.globalAlpha=1-z;swipe(g,q,e,8,own().deep);swipe(g,q,e,5.5,lc);swipe(g,q,e,2.6,own().core);g.globalAlpha=1;if(z<.5)star(g,m*m*a+2*m*e*q[4]+e*e*c,m*m*b+2*m*e*q[5]+e*e*d,14,time*40,lc)}
- arena(g,w,h,dt,pul);swoosh(g);paddle(g,dt);
+ arena(g,w,h,dt,pul);swoosh(g);paddle(g,dt);embers(g);
  if(duo&&G.power)bx(g,P(pad.x)-(P(pad.w)*G.power.left/HOLD>>1),P(padY())+8,P(pad.w)*G.power.left/HOLD|0,2,POW[G.power.id].c);
  if(!G.demo&&!(duo&&duo.s[duo.turned].out))for(let i=0;i<3;i++){const X=P(pad.x)+(i-1)*13,y=P(padY())+(duo?13:15),f=clamp(charge-i,0,1),n=f>=1?5:3;pl(g,INK,X-7,y+4,X+2,y-5,X+7,y-4,X-2,y+5);pl(g,f>=1?own().pale:'#ffffff50',X-n,y+3,X+1,y-3,X+n,y-3,X-1,y+3)}}
 function draw(dt){
@@ -246,7 +246,7 @@ function draw(dt){
  if(duo){side(g,w,h,dt,pul);as(1,()=>{g.save();g.translate(w,h);g.scale(-1,-1);side(g,w,h,dt,pul);g.restore()})}else side(g,w,h,dt,pul);
  if(haz.length)hazDraw(g,w,h);
  for(const o of rocks){if(o.moon){moon(g,o);continue}if(o.slab&&!o.back){slab(g,o);continue}const t=o.back&&opponent();bullet(g,P(o.x),P(o.y),t?t.x-o.x:o.vx,t?t.y-o.y:o.back?-1:o.vy,o.big?8:6)}
- boltsDraw(g);
+ wavesDraw(g);boltsDraw(g);
  // blue and white is yours, purple and black the rival's
  for(const b of balls)ball(g,b,b.foe?LILA:!duo&&pw('heavy')?POW.heavy.c:BLUE,pul);
  for(const z of rings){const t=1-z.l/z.m,X=P(z.x),y=P(z.y),R=z.r/2;if(z.k){g.globalAlpha=1-t;ringPx(g,X,y,R*t,z.c);ringPx(g,X,y,R*t*.7,'#fff');g.globalAlpha=1}else{const n=Math.floor(t*5),cs=['#fff','#ffe060','#ff9030','#e03820','#601830'];for(let i=0;i<7;i++){const a=i*2.4+z.x,q=R*.55*(.3+t*.7)*(i?1:0);disc(g,X+Math.cos(a)*q,y+Math.sin(a)*q,R*(.5-t*.42)*(i?.8:1.3),cs[Math.min(4,n+(i&1))])}}}

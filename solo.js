@@ -15,7 +15,7 @@ const SOLO={
  sun:{n:'RED GIANT',c:'#ff4c80',go(C){C.big=(C.big||1)*2.1;arts.push({k:'orb',C,i:0,t:0,x:pad.x,y:padY()-80,r:6,v:90,hit:new Set,l:.1});sfx.sun()}},
  grape:{n:'FULL AUTO',go(C){arts.push({k:'auto',C,t:0,n:0})}},
  nano:{n:'LOCUST SWARM',go(C){for(let i=0;i<3;i++)arts.push({k:'pest',C,t:-i*.12,x:pad.x+(i-1)*50,y:padY()-24,vx:(i-1)*260,vy:-420,r:30,n:0,q:0,z:i*2.1});sfx.bees();sfx.goo()}},
- hole:{n:'SINGULARITY',go(C){const l=prey().filter(b=>b.kind!=='boss'),n=l.length||1,x=l.length?l.reduce((a,b)=>a+mid(b)[0],0)/n:W/2,y=l.length?l.reduce((a,b)=>a+mid(b)[1],0)/n:H*.3;arts.push({k:'well',C,x:clamp(x,150,W-150),y,r:70,t:0,q:0,life:3.4,pop:1,l:.2});sfx.hole()}},
+ hole:{n:'DIMENSIONAL RIFT',go(C){const l=prey().filter(b=>b.kind!=='boss'),n=l.length||1,x=l.length?l.reduce((a,b)=>a+mid(b)[0],0)/n:W/2,y=l.length?l.reduce((a,b)=>a+mid(b)[1],0)/n:H*.3;arts.push({k:'well',C,x:clamp(x,150,W-150),y,r:70,t:0,q:0,life:3.4,pop:1,l:.2});sfx.hole()}},
  wave:{n:'MOONRISE',go(C){C.big=(C.big||1)*1.5;for(let i=0;i<3;i++)arts.push({k:'arc',C,t:-i*.34,x:pad.x,y:padY(),tilt:[0,.16,-.16][i],hit:new Set,l:0});sfx.wave()}},
  volt:{n:'RAIJIN',go(C){arts.push({k:'drums',C,t:0,n:0,q:.3,x:pad.x,lit:[]});sfx.volt()}},
  saw:{n:'TITAN SAW',c:'#8e9cd0',go(C){const a=-Math.PI/2+(pad.x>W/2?-1:1)*.36;C.big=(C.big||1)*2.1;arts.push({k:'saw',C,x:clamp(pad.x,110,W-110),y:padY()-140,vx:Math.cos(a)*640,vy:Math.sin(a)*640,r:38*C.big,t:0,life:5.2,q:0,l:9,gen:0,c:9});sfx.saw()}},

@@ -8,16 +8,16 @@ let foe=null,rally=0,versus=null,lag=1;
 const newFoe=()=>({x:W/2,y:36,w:88+caveOf(G.floor)*7,hp:100,cd:1.8,tell:0,stun:0,safe:0,flash:0,out:false});
 const shipOf=()=>bricks.find(b=>b.kind==='boss'&&b.hp>0);
 const opponent=()=>{if(foe)return foe.out?null:foe;const b=shipOf();return b?{x:b.x+b.w/2,y:b.y+b.h/2,w:b.w*.6}:null};
-const pace=b=>(b.foe?grit(1,1.1)+Math.min(.28,G.floor*.014):1)*(1+Math.min(.35,rally*.035))*(1+(b.hot||0)*.38);
+const pace=b=>(b.foe?grit(1,1.1)+Math.min(.28,G.floor*.014):1)*(1+Math.min(.35,rally*.035))*(1+(b.hot||0)*.38+rush(b)*.1);
 function smash(b){
- if(b.hot){b.hot=0;foe.flash=.3;shake=Math.max(shake,.25);burst(b.x,foe.y,TONE[0].pale,22,1.3);hitFoe(5);if(foe.out)return}
+ if(b.hot){const m=more(b);b.hot=b.fire=0;foe.flash=.3;shake=Math.max(shake,.25+m*.05);burst(b.x,foe.y,TONE[0].pale,22+m*8,1.3+m*.1);hitFoe(5+m*2);if(foe.out)return}
  const y0=foe?foe.y:40,x=clamp(pad.x+(Math.random()<.5?-1:1)*(30+Math.random()*(50+G.floor*10)),50,W-50),a=Math.atan2(x-b.x,padY()-y0);
  Object.assign(b,{foe:true,pn:0,crit:false,in:null,idle:0,y:y0+16,vx:Math.sin(a),vy:Math.cos(a)});if(foe)foe.flash=.12;
  ring(b.x,b.y,80,LILA);slash(b.x-70,y0+28,b.x+70,y0+14,7,.18,0,1);shake=Math.max(shake,.12);sfx.smash()}
 function hitFoe(d){if(duo){harm(1-duo.turned,d);return}if(!foe||foe.out||clearT)return;foe.hp-=d*grit(1.4,1)/(1.15+caveOf(G.floor)*.12+G.mods.length*.2)*(foe.open?1.25:1);if(d>=5)foe.flash=.16;if(foe.hp<=0)ko()}
 // The ball got behind the rival.
 function score(b){
- const c=b.crit,f=b.hot?6:0;b.crit=false;foe.stun=.8;foe.safe=1.1;stopT=.07;shake=Math.max(shake,.3);tags.push({s:c?'CRITICAL':'HIT',x:b.x,y:foe.y+56,t:0});G.score+=150*tierOf(G.floor);
+ const c=b.crit,f=b.hot?6+more(b)*3:0;b.crit=false;foe.stun=.8;foe.safe=1.1;stopT=.07;shake=Math.max(shake,.3);tags.push({s:c?'CRITICAL':'HIT',x:b.x,y:foe.y+56,t:0});G.score+=150*tierOf(G.floor);
  for(let i=0;i<3;i++)slash(foe.x-90,foe.y-20+i*22,foe.x+90,foe.y+16-i*18,8,.28,i*.04);burst(foe.x,foe.y,LILA,40,1.5);sfx.score();shove(0,.22);hitFoe((c?17:10)+f)}
 function shatter(){bricks.forEach(o=>{if(o.hp>0){o.hp=0;chips(o.x+31,o.y+14,tint(o),4);if(cuts.length<40&&o.kind!=='boss')cuts.push({x:o.x,y:o.y,col:tint(o),kind:o.kind,k:Math.random()<.5?-1:1,t:-Math.random()*.15});if(o.hide)drops.push({x:o.x+31,y:o.y,o:o.hide,vy:-60})}})}
 function ko(){

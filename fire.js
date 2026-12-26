@@ -86,26 +86,52 @@ function plate(q,c,o,t,dt){
 const HARD=W*1.25,gust=dt=>{const l=pad.tr||(pad.tr=[]);l.push(pad.x);if(l.length>9)l.shift();pad.sw=(pad.x-l[0])/(8*dt)};
 // Whose fire it is, whichever seat is being played.
 const fireOf=b=>TONE[duo&&duo.turned?b.foe?0:1:b.foe?1:0];
-// Off a paddle: a hard enough swing sets the ball alight, anything softer puts it out.
+// Fireballs in a row: each is a step hotter than the last, up to HEAT. The count is the paddle's, so it lives on while the
+// other side has the ball. A soft touch or a lost ball ends it. more: steps above the first.
+const HEAT=5,more=b=>Math.max(0,(b.fire||1)-1);
+// The speed those steps add is for the way out only: it comes back no faster than any other burning ball.
+const rush=b=>more(b)*clamp(((b.hot||0)-.4)/.6,0,1);
+// Off a paddle: a hard enough swing sets the ball alight, anything softer puts it out. Keeping a fire going takes a little less.
 function kindle(b,p,y){
- const was=b.hot;b.hot=Math.abs(p.sw||0)>HARD?1:0;if(!b.hot){if(was)chips(b.x,b.y,fireOf(b).body,6,90);return}
- const F=fireOf(b);sfx.blaze();buzz(35);shake=Math.max(shake,.16);ring(b.x,y,95,F.body);burst(b.x,y,F.pale,16,1.1);
- const d=Math.sign(p.sw),u=b.foe?1:-1;slash(b.x-d*90,y-u*4,b.x+d*70,y+u*26,8,.22,0,b.foe?1:0)}
+ const was=b.hot,n=p.fire||0,F=fireOf(b),u=b.foe?1:-1;b.hot=Math.abs(p.sw||0)>HARD*(n?.8:1)?1:0;
+ if(!b.hot){if(was)chips(b.x,b.y,F.body,6,90);if(n>1)chips(b.x,y,'#5a5490',5+n*2,70);p.fire=b.fire=0;return}
+ b.fire=p.fire=Math.min(HEAT,n+1);const m=more(b);sfx.blaze(m);buzz(m?[35,20,20+m*15]:35);shake=Math.max(shake,.16+m*.03);ring(b.x,y,95+m*22,F.body);burst(b.x,y,F.pale,16+m*7,1.1+m*.12);
+ if(m&&!G.demo)tags.push({s:m===HEAT-1?'INFERNO':'BLAZE X'+(m+1),x:b.x,y:y+u*86,t:0,r:!!b.foe});
+ const d=Math.sign(p.sw);slash(b.x-d*90,y-u*4,b.x+d*70,y+u*26,8,.22,0,b.foe?1:0)}
 // It burns at full heat on its way out and lower on its way back, so it can still be caught.
 function burnOn(b,dt){
- if(!b.hot)return;if(b.stuck){b.hot=0;return}b.hot+=((b.vy>0===!b.foe?.4:1)-b.hot)*Math.min(1,dt*6);
- if(!calm&&parts.length<220&&Math.random()<dt*46){const F=fireOf(b),v=Math.random(),t=b.trail,i=(Math.random()*t.length*.22|0)*2;if(t.length>8)parts.push({x:t[i],y:t[i+1],vx:-b.vx*70+(Math.random()-.5)*110,vy:-b.vy*70+(Math.random()-.5)*110,l:.25+Math.random()*.4,c:v<.3?F.pale:v<.8?F.body:F.deep,r:2+Math.random()*3})}}
-function singe(b){const F=fireOf(b);burst(b.x,b.y,F.body,12);ring(b.x,b.y,54,F.pale);shake=Math.max(shake,.12)}
-function tailOf(b){const n=b.hot?56:calm?0:20;if(n)b.trail.push(b.x,b.y);if(b.trail.length>n)b.trail.splice(0,b.trail.length-n)}
+ if(!b.hot)return;if(b.stuck){b.hot=b.fire=0;return}b.hot+=((b.vy>0===!b.foe?.4:1)-b.hot)*Math.min(1,dt*6);
+ if(!calm&&parts.length<220&&Math.random()<dt*(46+more(b)*20)){const F=fireOf(b),v=Math.random(),t=b.trail,i=(Math.random()*t.length*.22|0)*2;if(t.length>8)parts.push({x:t[i],y:t[i+1],vx:-b.vx*70+(Math.random()-.5)*110,vy:-b.vy*70+(Math.random()-.5)*110,l:.25+Math.random()*.4,c:v<.3?F.pale:v<.8?F.body:F.deep,r:2+Math.random()*3})}}
+// Where it strikes the wall, the fire runs outwards and turns every brick it reaches.
+let waves=[];const SPREAD=.2,reach=b=>44+17*more(b);
+function singe(b){
+ const F=fireOf(b),m=more(b);burst(b.x,b.y,F.body,12+m*5,1+m*.15);if(time-(b.sat||-9)<.22)return;
+ b.sat=time;waves.push({x:b.x,y:b.y,r:reach(b),m,t:0,s:b.foe?1-seat():seat()});sfx.scorch(m);shake=Math.max(shake,.12+m*.04)}
+function waveStep(dt){for(const o of waves){if(o.t<SPREAD){const R=o.r*waveAt(o);for(const b of bricks)if(gap(b,o.x,o.y)<R)take(b,o.s)}o.t+=dt}waves=waves.filter(o=>o.t<.44)}
+const waveAt=o=>1-Math.pow(1-Math.min(1,(o.t+.012)/SPREAD),2);
+function wavesDraw(g){
+ for(const o of waves){const F=TONE[o.s],q=o.t/.44,X=P(o.x),y=P(o.y),R=(o.r/2+3)*waveAt(o),a=1-q*q;
+  if(calm){g.globalAlpha=a;ringPx(g,X,y,R,F.body);g.globalAlpha=1;continue}
+  g.globalCompositeOperation='lighter';g.globalAlpha=.2*(1-q);disc(g,X,y,R,F.body);g.globalCompositeOperation='source-over';
+  // tongues of fire all along the front, leaning the way it runs
+  const n=11+o.m*4,z=(5+o.m*1.7)*(1-q*.75);for(const[c,k,l]of[[F.deep,1.5,1.5],[F.body,1,1.1],[F.pale,.5,.65]]){g.globalAlpha=a*.95;for(let i=0;i<n;i++){const A=i/n*TAU+o.x+Math.sin(time*17+i*2.3)*.09,d=.8+.5*Math.sin(i*4.1+time*34),C=Math.cos(A),s=Math.sin(A),e=z*k*.62,L=R+z*l*d;pl(g,c,X+C*(R-e)-s*e,y+s*(R-e)+C*e,X+C*L,y+s*L,X+C*(R-e)+s*e,y+s*(R-e)-C*e)}}
+  g.globalAlpha=1}}
+// While a run of fireballs lasts, the paddle keeps burning too.
+function embers(g){
+ const n=pad.fire||0;if(n<1||G.demo)return;const F=own(),w=P(pad.w)>>1,X=P(pad.x),y=P(padY())-3,k=3+n*2,T=calm?0:time;
+ for(const[c,h,z]of[[F.deep,1.25,1.3],[F.body,.9,1],[F.pale,.45,.55]])for(let i=0;i<k;i++){const u=(i+.5)/k*2-1,l=(3+n*1.9)*h*(.65+.45*Math.sin(T*21+i*2.7))*(.55+.45*Math.abs(u)),e=(1.6+n*.35)*z,p=X+u*w;pl(g,c,p-e,y,p+Math.sin(T*15+i*3)*1.6,y-l,p+e,y)}}
+function tailOf(b){const n=b.hot?56+more(b)*8:calm?0:20;if(n)b.trail.push(b.x,b.y);if(b.trail.length>n)b.trail.splice(0,b.trail.length-n)}
 // The flames behind it: a body of fire along the way it came, with tongues licking off both sides, white where it leaves the ball.
 function comet(g,b,R){
- const t=b.trail,n=t.length>>1,F=fireOf(b),T=calm?0:time,k=.6+.4*b.hot;if(n<3)return;
+ const t=b.trail,n=t.length>>1,F=fireOf(b),T=calm?0:time,m=more(b),k=(.6+.4*b.hot)*(1+m*.15);if(n<3)return;
  const at=i=>[P(t[i*2]),P(t[i*2+1])],l=Math.hypot(b.vx,b.vy)||1,dx=b.vx/l,dy=b.vy/l,px=-dy,py=dx,hot=b.foe?COAL:'#ffffff';
- g.globalCompositeOperation='lighter';for(let i=0;i<n;i+=3){const[X,y]=at(i),u=i/n;g.globalAlpha=.1*u;disc(g,X,y,R*(1+3*u),F.body)}g.globalCompositeOperation='source-over';g.globalAlpha=1;
+ g.globalCompositeOperation='lighter';for(let i=0;i<n;i+=3){const[X,y]=at(i),u=i/n;g.globalAlpha=.1*u;disc(g,X,y,R*(1+(3+m*.7)*u),F.body)}g.globalCompositeOperation='source-over';g.globalAlpha=1;
  const body=(c,z,u0,w)=>{for(let i=Math.ceil(u0*(n-1));i<n;i++){const u=i/(n-1),q=(u-u0)/(1-u0),[X,y]=at(i),s=Math.sin(i*.8-T*31)*.6+Math.sin(i*.37+T*19)*.5,o=s*R*w*(1.2-u)*1.5,r=R*z*k*Math.pow(q,.7)*(calm?1:.86+.24*Math.sin(i*1.7+T*43));if(r>=.8)disc(g,X+px*o,y+py*o,r,c)}},
  // each tongue starts somewhere along the fire, leans outwards and is blown back
  lick=(c,m,z,v)=>{for(let i=0;i<m;i++){const p=calm?i/m:(T*(2.6+i%3*.7)+i*.618)%1,q=clamp((1-p*.75)*(n-1)|0,0,n-1),[X,y]=at(q),d=i&1?1:-1,e=R*z*k*(1.15-p*.6),a=X+px*d*R*.7*v,f=y+py*d*R*.7*v;pl(g,c,a+dx*e*.8,f+dy*e*.8,a+px*d*e*.75-dx*e*.2,f+py*d*e*.75-dy*e*.2,a+px*d*e*(.8+.5*Math.sin(i*3+T*23))-dx*e*2.5,f+py*d*e*(.8+.5*Math.sin(i*3+T*23))-dy*e*2.5,a-px*d*e*.3-dx*e*.5,f-py*d*e*.3-dy*e*.5)}};
- lick(F.deep,8,1.5,1);body(F.deep,2,0,1);lick(F.body,7,1.15,.8);body(F.body,1.6,.12,.85);lick(F.pale,5,.72,.5);body(F.pale,1.15,.4,.55);body(hot,.8,.6,.3)}
+ if(m>1)lick(F.deep,3+m*2,1.5+m*.16,1.7);lick(F.deep,8+m,1.5,1);body(F.deep,2,0,1);if(m>1)lick(F.body,2+m*2,1.1+m*.1,1.4);lick(F.body,7+m,1.15,.8);body(F.body,1.6,.12,.85);lick(F.pale,5+m,.72,.5);body(F.pale,1.15,.4-m*.04,.55);body(hot,.8,.6-m*.07,.3);
+ // at full heat a crown of fire stands round the ball itself
+ if(m>2&&!calm)for(const[c,z]of[[F.body,1],[F.pale,.6]])for(let i=0;i<9;i++){const A=i/9*TAU+T*7,L=R*(1.9+.55*Math.sin(T*37+i*2.2))*z+R*.7,C=Math.cos(A),s=Math.sin(A),[X,y]=at(n-1),e=R*.42*z;pl(g,c,X+C*R-s*e,y+s*R+C*e,X+C*L-dx*R*.6,y+s*L-dy*R*.6,X+C*R+s*e,y+s*R-C*e)}}
 // A paddle swung hard enough drags fire behind it.
 function swoosh(g){
  const v=pad.sw||0,k=clamp((Math.abs(v)/HARD-.8)/.5,0,1);if(!k||calm||G.demo||duo&&duo.s[duo.turned].out)return;const F=own(),d=Math.sign(v),w=P(pad.w)>>1,X=P(pad.x)-d*w,y=P(padY());

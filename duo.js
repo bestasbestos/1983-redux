@@ -8,7 +8,7 @@ const newSeat=(i,p)=>({i,pad:{x:W/2,v:0,w:112,hurt:0,bob:0},hp:100,lag:1,flash:0
 function turn(){
  duo.turned^=1;
  for(const b of bricks){b.x=W-b.x-b.w;b.y=H-b.y-b.h}
- for(const l of[balls,drops,rocks,parts,rings,booms,tags])for(const o of l){o.x=W-o.x;o.y=H-o.y;if(o.vx!==undefined)o.vx=-o.vx;if(o.vy!==undefined)o.vy=-o.vy}
+ for(const l of[balls,drops,rocks,parts,rings,booms,tags,waves])for(const o of l){o.x=W-o.x;o.y=H-o.y;if(o.vx!==undefined)o.vx=-o.vx;if(o.vy!==undefined)o.vy=-o.vy}
  for(const b of balls){b.foe=!b.foe;for(let i=0;i<b.trail.length;i++)b.trail[i]=(i&1?H:W)-b.trail[i]}
  for(const t of tags)t.r=!t.r;
  for(const s of slashes){s.a=W-s.a;s.b=H-s.b;s.c=W-s.c;s.d=H-s.d;s.p=s.p?0:1}
@@ -27,7 +27,7 @@ const theirs=()=>duo.s[1-duo.turned],theirPower=()=>theirs().power||theirs().per
 const newBall=s=>({x:W/2,y:s?60:H-60,vx:0,vy:0,stuck:true,foe:s===1,wait:1.1,rally:0,idle:0,trail:[]});
 function duoRound(){
  G.floor=1+duo.tour++%5*4;G.kills=1;Object.assign(duo,{turned:0,open:false,due:[],out:-1,n:0,wait:1.3,sign:null});
- bricks=[];balls=[];drops=[];rocks=[];booms=[];rings=[];cuts=[];slashes=[];tags=[];doom=[];parts=[];roundT=clearT=heat=shake=0;fever=false;cutin=banner=null;
+ bricks=[];balls=[];drops=[];rocks=[];booms=[];rings=[];waves=[];cuts=[];slashes=[];tags=[];doom=[];parts=[];roundT=clearT=heat=shake=0;fever=false;cutin=banner=null;
  // The wall reads the same from both ends: every brick has a twin on the other side.
  const rows=H<760?4:6,top=H/2-(rows*PY-4)/2,k=Math.random()*4|0,gap2=[()=>false,(x,y)=>y===rows/2-1&&x%3===1,(x,y)=>y===0&&(x===0||x===COLS-1),(x,y)=>y===1&&x>HALF-2&&x<HALF+1][k];
  for(let y=0;y<rows/2;y++)for(let x=0;x<COLS;x++){if(gap2(x,y))continue;
@@ -37,13 +37,13 @@ function duoRound(){
  for(let i=0;i<3&&free.length>1;i++){const j=take(),o={...makePower(Math.random),t:3};bricks[j].hide=o;bricks[j+1].hide=o}
  if(free.length){const j=take();for(const b of[bricks[j],bricks[j+1]]){b.kind='turret';b.hp=b.max=5}}
  layWall();total=bricks.reduce((a,b)=>a+(b.kind==='iron'?0:b.hp),0);
- for(const S of duo.s){Object.assign(S,{hp:100,lag:1,flash:0,out:false,power:null,charge:3,combo:0,whips:[],mixed:false,hack:0,ice:0});Object.assign(S.pad,{x:W/2,w:112,hurt:0,bob:0,kv:0,sw:0,tr:null});S.perk.saves=+(S.perk.id==='net');S.cd=Object.fromEntries(S.mods.map(m=>[m,POW[m].cd<900?6:0]))}
+ for(const S of duo.s){Object.assign(S,{hp:100,lag:1,flash:0,out:false,power:null,charge:3,combo:0,whips:[],mixed:false,hack:0,ice:0});Object.assign(S.pad,{x:W/2,w:112,hurt:0,bob:0,kv:0,sw:0,tr:null,fire:0});S.perk.saves=+(S.perk.id==='net');S.cd=Object.fromEntries(S.mods.map(m=>[m,POW[m].cd<900?6:0]))}
  load();for(const i of[0,1])as(i,arm);balls=[newBall(0),newBall(1)];
  const n='ROUND '+(duo.s[0].wins+duo.s[1].wins+1);versus={t:-.25,a:n,b:n};ppu.mos=12;wipe();M.want=DUEL;theme();duoUi()}
 function harm(i,d){const S=duo.s[i];if(clearT||S.out)return;S.hp-=d*HIT;if(d>=4)S.flash=.14;if(S.hp<=0&&duo.out<0)duo.out=i}
 // A ball got past seat i.
 function lost(b,i,d){
- const mine=i===duo.turned,y=mine?H-30:30;b.dead=true;duo.due.push(i);shove(1-i,.36);harm(i,d);buzz(60);stopT=.05;shake=Math.max(shake,.3);jolt(.62);sfx.score();
+ const mine=i===duo.turned,y=mine?H-30:30;b.dead=true;duo.due.push(i);duo.s[i].pad.fire=0;shove(1-i,.36);harm(i,d);buzz(60);stopT=.05;shake=Math.max(shake,.3);jolt(.62);sfx.score();
  for(let j=0;j<3;j++)slash(b.x-110,y-20+j*20,b.x+110,y+16-j*18,8,.28,j*.04,mine?1:0);burst(b.x,y,mine?SEAT[1-duo.turned]:SEAT[duo.turned],36,1.4);
  if(!mine)tags.push({s:b.crit?'CRITICAL':'HIT',x:b.x,y:110,t:0})}
 function toss(b){const a=(Math.random()-.5)*.9;b.stuck=false;b.vx=Math.sin(a);b.vy=-Math.cos(a);sfx.launch()}
@@ -53,7 +53,7 @@ function duoBall(b,dt){
  if(b.stuck){b.x=pad.x;b.y=padY()-R;b.trail.length=0;if((b.wait-=dt)<=0)toss(b);return}
  b.idle+=dt;burnOn(b,dt);if(pw('seek')&&b.vy<0)bend(b,prey(),pw('seek')*dt);
  const m=Math.hypot(b.vx,b.vy)||1;b.vx/=m;b.vy/=m;
- const s=Math.min(480*k*(1+Math.min(.5,roundT/80))*(1+Math.min(.45,b.rally*.05))*(1+(b.hot||0)*.3),(b.hot?1120:980)*k)*(1-(b.vy>0?pw('slow'):theirPw('slow'))/100),n=Math.ceil(s*dt/5),d=s*dt/n;
+ const s=Math.min(480*k*(1+Math.min(.5,roundT/80))*(1+Math.min(.45,b.rally*.05))*(1+(b.hot||0)*.3+rush(b)*.08),(b.hot?1120+more(b)*60:980)*k)*(1-(b.vy>0?pw('slow'):theirPw('slow'))/100),n=Math.ceil(s*dt/5),d=s*dt/n;
  for(let i=0;i<n;i++){
   b.x+=b.vx*d;b.y+=b.vy*d;let bump=false;
   if(b.x<WALL+R){b.x=WALL+R;b.vx=Math.abs(b.vx);bump=true}
@@ -66,8 +66,8 @@ function duoBall(b,dt){
   else if(b.vy<0&&b.y-R<=50&&b.y>38&&Math.abs(q)<1+R*1.4/foe.w){
    const a=clamp(q,-1,1)*1.08,o=theirs();b.vx=Math.sin(a);b.vy=Math.cos(a);b.y=50+R;b.foe=true;b.idle=0;b.rally++;b.crit=Math.abs(q)<.24;o.pad.bob=.15;o.combo=0;ring(b.x,50,80,SEAT[1-me]);kindle(b,o.pad,50);if(b.crit)shove(1-me,.08);
    if(b.crit){sfx.smash();shake=Math.max(shake,.12);tags.push({s:'COUNTER',x:b.x,y:96,t:0,r:true})}else sfx.plank();break}
-  if(b.vy>0&&b.y>H-12-R){const u=G.power||G.perk;if(u.id==='net'&&u.saves>0){b.vy=-Math.abs(b.vy);sfx.net();if(--u.saves<=0&&u===G.power)spent()}else if(b.y>H+14){lost(b,me,b.hot?12:9);break}}
-  if(b.vy<0&&b.y<12+R){const u=theirPower();if(u.id==='net'&&u.saves>0){b.vy=Math.abs(b.vy);b.foe=true;sfx.net();if(--u.saves<=0&&u===theirs().power)theirs().power=null;break}else if(b.y<-14){lost(b,1-me,(b.crit?18:12)+(b.hot?4:0));break}}
+  if(b.vy>0&&b.y>H-12-R){const u=G.power||G.perk;if(u.id==='net'&&u.saves>0){b.vy=-Math.abs(b.vy);sfx.net();if(--u.saves<=0&&u===G.power)spent()}else if(b.y>H+14){lost(b,me,b.hot?12+more(b)*2:9);break}}
+  if(b.vy<0&&b.y<12+R){const u=theirPower();if(u.id==='net'&&u.saves>0){b.vy=Math.abs(b.vy);b.foe=true;sfx.net();if(--u.saves<=0&&u===theirs().power)theirs().power=null;break}else if(b.y<-14){lost(b,1-me,(b.crit?18:12)+(b.hot?4+more(b)*2:0));break}}
   if(bump){if(Math.abs(b.vy)<.24)b.vy=(b.vy<0?-1:1)*.24;if(b.idle>5){b.idle=2;const a=Math.atan2(b.vy,b.vx)+(Math.random()-.5)*.7;b.vx=Math.cos(a);b.vy=Math.sin(a)}}}
  tailOf(b)}
 function steer(dt){
@@ -93,7 +93,7 @@ function duoStep(dt){
  fx(dt);
  if(clearT){blasts(dt);for(const b of balls)b.y+=(b.foe?620:-620)*dt;clearT-=dt;if(clearT>0)return;clearT=0;duo.sign=null;const w=duo.s.findIndex(S=>S.wins>1);w<0?duoRound():duoOver(w);return}
  if(duo.wait>0){duo.wait-=dt;for(const i of[0,1])as(i,()=>steer(dt));return}
- roundT+=dt;duo.n++;for(const i of[0,1])as(i,()=>seatStep(dt));
+ roundT+=dt;duo.n++;for(const i of[0,1])as(i,()=>seatStep(dt));waveStep(dt);
  balls=balls.filter(b=>!b.dead);for(const i of duo.due)balls.push(newBall(i));duo.due=[];
  wallStep(dt);
  for(const b of bricks)if(b.hp>0&&b.kind==='turret'&&(b.cd-=dt)<=0){if(b.side!==undefined){b.cd=2.6+Math.random()*1.6;shoot(b);continue}b.cd=3.5+Math.random()*4;const x=b.x+b.w/2,y=b.y+b.h/2;for(const s of[0,1]){const vx=(Math.random()-.5)*160;rocks.push({x,y:y+(s?-18:18),vx,vy:s?-190:190,r:10,a:0,big:false,s})}sfx.shot()}

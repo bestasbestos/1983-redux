@@ -82,7 +82,9 @@ const sfx={
  brk(b){const r=clamp(b.row||0,0,8);tia('sq',[[4+r,13],[4+r,10],[4+r,5]],.13);snap(Math.min(11,2+(8-r>>2)+(combo/2|0)),null,.17)},
  iron(){tia('sq',[[3,9],[5,4]],.07)},
  boom(){tia('p9',run(3,28,14,15),.32)},
- blaze(){tia('p9',[...run(14,2,7,15),...run(2,12,16,13)],.36,1/60);tia('p4',run(16,4,9,11),.17,1/60);snap(5,'harm',.28,.22)},
+ // m: how many fireballs came before this one
+ blaze(m=0){tia('p9',[...run(14,2,7,15),...run(2,12+m,16+m*4,13)],.36+m*.02,1/60);tia('p4',run(16-m*2,4,9,11),.17,1/60);for(let i=0;i<=m;i++)setTimeout(()=>snap(5+i*2,'harm',i<m?.16:.28,.22),i*45)},
+ scorch(m=0){tia('p9',[[2,14],[4,13],...run(6,24,8+m*3,11)],.2+m*.03,1/50);tia('p4',run(5,15+m*2,6+m,10),.08+m*.015,1/60);snap(m,'harm',.13,.1)},
  smash(){tia('p4',run(3,14,7,14),.2,1/60);tia('sq',run(11,3,6,12),.12,1/60);snap(0,'bass',.24,.1)},
  shot(){tia('sq',run(4,13,7,10),.09,1/60)},
  score(){tia('p9',run(3,20,10,15),.28);for(let i=0;i<3;i++)setTimeout(()=>snap(5+i*2,'harm',.24,.12),i*45)},

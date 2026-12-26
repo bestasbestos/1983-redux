@@ -98,7 +98,7 @@ function makePower(r){
 // next: a floor the player has just moved on to, not one reloaded from a save.
 function build(next){
  const f=G.floor,r=rngOf(G.seed+f*7919),c=caveOf(f),boss=f%4===0;
- bricks=[];drops=[];rocks=[];booms=[];rings=[];roundT=0;clearT=0;combo=0;windUsed=false;rally=0;versus=null;lag=1;foe=boss?null:newFoe();clearKaiju();
+ bricks=[];drops=[];rocks=[];booms=[];rings=[];waves=[];roundT=0;clearT=0;combo=0;windUsed=false;rally=0;versus=null;lag=1;foe=boss?null:newFoe();clearKaiju();
  const rows=boss?3:Math.min(7,4+Math.floor(f/4)),top=boss?300:Math.round(H*.2),k=r()*7|0,ph=r()*6;
  const noise=Array.from({length:rows*5},()=>r()<.68);
  const mask=[(x,y)=>true,(x,y)=>(x+y)%2===0||y%3===0,(x,y)=>x>=y/rows*(HALF-.5)-.3,(x,y)=>x!==2||y%3===0,(x,y)=>noise[y*5+x],
@@ -162,7 +162,7 @@ function hurt(b,d,soft){
  $('score').textContent=G.score.toLocaleString()}
 function gap(b,x,y){return Math.hypot(x-clamp(x,b.x,b.x+b.w),y-clamp(y,b.y,b.y+b.h))}
 function ballHit(b,br){
- const crit=b.crit&&br.kind!=='iron',d=dmg()*(1+(crit?2:0)+(b.hot?1:0)),x=b.x,y=b.y;b.idle=0;if(b.hot)singe(b);if(br.kind==='boss'){if(time-(b.bt||-9)<.12)return;b.bt=time}if(crit){b.crit=false;const a=Math.random()*3;slash(x-Math.cos(a)*80,y-Math.sin(a)*80,x+Math.cos(a)*80,y+Math.sin(a)*80,8,.26);tags.push({s:'CRITICAL',x,y:y+34,t:0});stopT=.05;shake=Math.max(shake,.16);sfx.crit()}hurt(br,armour(br,crit||b.hot?d:tame(br,d)))}
+ const crit=b.crit&&br.kind!=='iron',d=dmg()*(1+(crit?2:0)+(b.hot?1+more(b):0)),x=b.x,y=b.y;b.idle=0;if(b.hot)singe(b);if(br.kind==='boss'){if(time-(b.bt||-9)<.12)return;b.bt=time}if(crit){b.crit=false;const a=Math.random()*3;slash(x-Math.cos(a)*80,y-Math.sin(a)*80,x+Math.cos(a)*80,y+Math.sin(a)*80,8,.26);tags.push({s:'CRITICAL',x,y:y+34,t:0});stopT=.05;shake=Math.max(shake,.16);sfx.crit()}hurt(br,armour(br,crit||b.hot?d:tame(br,d)))}
 
 /* ---- Step ---- */
 // Turn a ball towards the nearest of a list of bricks, by at most `most` radians.
@@ -178,7 +178,7 @@ function knock(b,R){
  if(ox<oy){const g=b.x<hit.x+hit.w/2?-1:1;b.vx=g*Math.abs(b.vx);b.x+=g*ox}else{const g=b.y<hit.y+hit.h/2?-1:1;b.vy=g*Math.abs(b.vy);b.y+=g*oy}
  ballHit(b,hit);return true}
 function moveBall(b,dt){
- burnOn(b,dt);const s=Math.min(speed()*pace(b),(b.hot?1260:1120)*(H/860)*(1-pw('slow')/100))*(1-hush*.45),R=b.r=8+(pw('heavy')?3:0)+Math.max(0,Math.round(grit(3,0)));
+ burnOn(b,dt);const s=Math.min(speed()*pace(b),(b.hot?1260+more(b)*70:1120)*(H/860)*(1-pw('slow')/100))*(1-hush*.45),R=b.r=8+(pw('heavy')?3:0)+Math.max(0,Math.round(grit(3,0)));
  if(b.hold>0){b.hold-=dt;b.x=foe?foe.x:W/2;b.y=58;b.trail.length=0;if(b.hold<=0)smash(b);return}
  if(b.stuck){b.x=pad.x;b.y=padY()-R;if((b.wait-=dt)<=0)launch();return}
  b.idle+=dt;
@@ -196,8 +196,8 @@ function moveBall(b,dt){
   if(b.foe)paint(b,R);else if(knock(b,R))bump=true;
   const py=padY();
   if(b.vy>0&&b.y+R>=py&&b.y<py+12&&Math.abs(b.x-pad.x)<pad.w/2+R*.7){
-   const a=clamp((b.x-pad.x)/(pad.w/2),-1,1)*1.08;b.vx=Math.sin(a);b.vy=-Math.cos(a);b.y=py-R;pad.bob=.15;combo=0;if(Math.abs(b.x-pad.x)<pad.w*.12){b.crit=true;ring(b.x,py,60,'#ffffff');sfx.edge()}sfx.plank();sparks(b.x,py,'#ffffff',3);kindle(b,pad,py);
-   if(b.foe){b.foe=false;b.crit=true;rally++;G.score+=25;tags.push({s:'COUNTER',x:b.x,y:py-44,t:0});ring(b.x,py,80,LILA);shove(0,.07)}}
+   const a=clamp((b.x-pad.x)/(pad.w/2),-1,1)*1.08;b.vx=Math.sin(a);b.vy=-Math.cos(a);b.y=py-R;pad.bob=.15;combo=0;if(Math.abs(b.x-pad.x)<pad.w*.12){b.crit=true;ring(b.x,py,60,'#ffffff');sfx.edge()}sfx.plank();sparks(b.x,py,'#ffffff',3);const back=b.foe;b.foe=false;kindle(b,pad,py);
+   if(back){b.crit=true;rally++;G.score+=25;tags.push({s:'COUNTER',x:b.x,y:py-44,t:0});ring(b.x,py,80,LILA);shove(0,.07)}}
   if(b.y>H-12-R&&b.vy>0){
    const net=G.power&&G.power.id==='net'?G.power:null;
    if(net){b.foe=false;b.vy=-Math.abs(b.vy);sfx.net();if(--net.saves<=0)spent();else ui()}
@@ -268,12 +268,12 @@ function step(dt){
   rockMore(o,dt);if(o.dead)continue;stopShot(o);if(o.dead)continue;o.x+=o.vx*dt;o.vy+=60*dt;o.y+=o.vy*dt;o.a+=dt*4;if(o.x<WALL+o.r||o.x>W-WALL-o.r)o.vx*=-1;
   if(o.y+o.r>padY()&&o.y<padY()+40&&Math.abs(o.x-pad.x)<pad.w/2+o.r){o.dead=true;chips(o.x,padY(),LILA,8);if(!rel('hat')){pad.hurt=Math.max(pad.hurt,(o.sol?1.6:3)*grit(.5,1));buzz(50);shake=Math.max(shake,o.sol?.15:.3);sfx.crack()}}
   if(o.y>H+20)o.dead=true}rocks=rocks.filter(o=>!o.dead);
- blasts(dt);
+ waveStep(dt);blasts(dt);
  if(foe&&!foe.out&&!foe.open&&!bricks.some(goal)){foe.open=true;foe.cd=Math.min(foe.cd,.6);ppu.wave=8;if(!G.demo)tags.push({s:'SHOWDOWN',x:W/2,y:H*.5,t:-.25,big:1})}
  if(foe?foe.out:!bricks.some(goal)){calmDown();clearT=.95;G.score+=100*G.floor;rocks=[];sfx.clear();versus=null;if(!G.demo)shout('KO',.45);ppu.wave=10;burst(W/2,H*.4,'#ffffff',110,2);ui();return}
  if(!balls.length){
   if(G.demo){serve();return}
-  G.lives--;combo=0;rally=0;heat=0;fever=false;muffle=1.3;slash(20,H-40,W-20,H-90,12,.4,0,1);ppu.mos=9;buzz([60,40,60]);sfx.lose();jolt(1);shove(tough()<1?0:1,grit(.3,.15));save();ui();
+  G.lives--;combo=0;rally=0;heat=0;pad.fire=0;fever=false;muffle=1.3;slash(20,H-40,W-20,H-90,12,.4,0,1);ppu.mos=9;buzz([60,40,60]);sfx.lose();jolt(1);shove(tough()<1?0:1,grit(.3,.15));save();ui();
   if(G.lives<=0)over();else{if(foe&&tough()>=.6)balls=[{x:foe.x,y:58,vx:0,vy:1,hold:G.lives>1?1.2:1.75,foe:true,idle:0,trail:[]}];else{serve();balls[0].wait=1.4;rocks=[]}if(foe&&G.lives===1)foe.cd=Math.max(foe.cd,2);if(G.lives>1)say(`${G.lives} ${G.lives===1?'life':'lives'} left`,{hearts:G.lives,c:'#9cc8ff'})}}}
 function launch(){if(arrive){skipArrive();return}for(const b of balls)if(b.stuck){b.stuck=false;const a=(Math.random()-.5)*.9;b.vx=Math.sin(a);b.vy=-Math.cos(a);sfx.launch();versus=null}}
 
