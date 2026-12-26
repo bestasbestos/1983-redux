@@ -4,6 +4,8 @@
 let quake=0,flash=0;
 const panic=[0,1].map(()=>({on:false,k:0,p:0,c:0,t:0,rung:false}));
 function jolt(a){quake=Math.max(quake,a);flash=a;shake=Math.max(shake,.5*a)}
+// While the warning fills the screen the match holds its breath, then picks its speed back up.
+const halted=()=>mode==='play'&&!versus&&!arrive&&!clearT&&panic.some(S=>S.on&&S.t<(duo?.95:1.35));
 function alarmTick(dt){
  const app=$('app');
  if(quake>0){quake=calm?0:Math.max(0,quake-dt*1.6);const a=Math.pow(quake,1.4)*24,r=()=>(Math.random()-.5)*2*a,X=r(),y=r();
@@ -15,7 +17,7 @@ function alarmTick(dt){
   if(low!==S.on){S.on=low;S.t=0;S.rung=false;if(low)S.c=0;(duo?$('d'+i):app).classList.toggle('alarm',low);if(!low)for(const e of[app,$('d'+i)])e.classList.remove('alarm')}
   S.k+=((low?1:0)-S.k)*Math.min(1,dt*7);if(!low&&S.k<.01){S.k=0;return}
   S.c+=dt;S.p=calm?.6:Math.pow(.5-.5*Math.cos(S.c*TAU*1.15),1.5);
-  if(low&&mode==='play'&&!versus&&S.t<9){if(!S.rung){S.rung=true;sfx.siren();buzz([140,80,140,80,140])}S.t+=dt}
+  if(low&&mode==='play'&&!versus&&!arrive&&S.t<9){if(!S.rung){S.rung=true;sfx.siren();buzz([140,80,140,80,140])}S.t+=dt}
   (duo?$('d'+i):app).style.setProperty('--al',S.p.toFixed(2))})}
 
 const RED='#ff2012',DRED='#5c0a08';

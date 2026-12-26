@@ -2,7 +2,7 @@
 Run it after changing any .js file or webapp/page.html. It writes index.html, manifest.webmanifest and sw.js."""
 import hashlib, json, pathlib, re
 W = pathlib.Path(__file__).resolve().parent; G = W.parent; OUT = G
-JS = 'game audio video fight fire duo alarm arts nano kaiju wall'.split()
+JS = 'game audio video fight fire duo alarm arts nano kaiju wall neon'.split()
 h = (W / 'page.html').read_text()
 h, n = re.subn(r'<meta name="claude:search"[^>]*>', '''<meta name="description" content="A roguelike brick breaker and paddle duel. Ten weapons, 45 combos, five kaiju.">
 <link rel="manifest" href="manifest.webmanifest">

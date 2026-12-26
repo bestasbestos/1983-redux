@@ -119,7 +119,7 @@ function build(next){
  layWall();total=bricks.reduce((a,b)=>a+(b.kind==='iron'?0:b.hp),0);heat=0;fever=false;cuts=[];slashes=[];whips=[];tags=[];doom=[];cutin=null;charge=3;ppu.mos=12;if(!G.demo)wipe();M.want=boss?5:c;
  pad={x:pad?pad.x:W/2,v:0,w:112,hurt:0,bob:0};pad.w=padW();
  if(rel('kit')&&(next||!G.power)&&!G.demo){const had=G.power&&G.power.id;let o;do o=makePower(Math.random);while(o.id===had);G.power=lit(o)}
- arm();serve();save();theme();ui()}
+ const cold=arm();serve();save();theme();ui();if(cold)for(const b of $('mods').querySelectorAll('.ab'))b.classList.add('rdy')}
 // There are only two things to do: move the paddle, and tap. So the ball launches by itself.
 function serve(){balls=[{x:pad.x,y:0,vx:0,vy:-1,stuck:true,wait:G.floor%4===0?.9:G.floor===1?2.2:1.6,idle:0,trail:[]}]}
 function save(){if(!G.demo&&!duo)mem.set('run',{floor:G.floor,lives:G.lives,score:G.score,rel:G.rel,mods:G.mods,found:G.found,got:G.got,power:G.power,cd:G.cd,kills:G.kills,mixed:G.mixed,seed:G.seed})}
@@ -129,8 +129,8 @@ function record(){if(G.demo||duo)return;best={floor:Math.max(best.floor,G.floor)
 const lit=o=>({...o,left:HOLD,saves:o.id==='net'?POW.net.v[o.t-1]:0});
 function gain(o){
  if(G.demo)return;const p=POW[o.id];
- if(o.mod){G.found.push(o.id);G.got=block();stopT=.12;shout(p.n.toUpperCase(),.6);sfx.mod();say(`${p.n} module caught`);buzz([30,30,60])}
- else{G.power=lit(o);sfx.on();say(`${p.n} ${ROM[o.t]}`);buzz(15);if(duo)tags.push({s:p.n.toUpperCase(),x:pad.x,y:padY()-70,t:0})}
+ if(o.mod){G.found.push(o.id);G.got=block();stopT=.12;shout(p.n.toUpperCase(),.6);sfx.mod();say(`${p.n} module caught`,{h:p.n,s:'Module caught',c:p.c,p:p.p});buzz([30,30,60])}
+ else{G.power=lit(o);sfx.on();say(`${p.n} ${ROM[o.t]}`,{h:p.n,tier:o.t,c:p.c,p:p.p});buzz(15);if(duo)tags.push({s:p.n.toUpperCase(),x:pad.x,y:padY()-70,t:0})}
  ring(pad.x,padY(),110,p.c);burst(pad.x,padY(),p.c,40);save();ui()}
 function spent(){G.power=null;sfx.toss();ui()}
 
@@ -198,7 +198,7 @@ function moveBall(b,dt){
   if(b.y>H-12-R&&b.vy>0){
    const net=G.power&&G.power.id==='net'?G.power:null;
    if(net){b.foe=false;b.vy=-Math.abs(b.vy);sfx.net();if(--net.saves<=0)spent();else ui()}
-   else if(rel('wind')&&!windUsed){windUsed=true;b.foe=false;b.vy=-Math.abs(b.vy);say('Second wind saved your ball');sfx.net()}
+   else if(rel('wind')&&!windUsed){windUsed=true;b.foe=false;b.vy=-Math.abs(b.vy);say('Second wind saved your ball',{h:'Second wind',s:'Ball saved',c:'#9cc8ff',p:REL.wind.p});sfx.net()}
    else if(b.y>H+20){b.dead=true;break}}
   if(bump){if(Math.abs(b.vy)<.22)b.vy=(b.vy<0?-1:1)*.22;if(b.idle>6){b.idle=3;const a=Math.atan2(b.vy,b.vx)+(Math.random()-.5)*.7;b.vx=Math.cos(a);b.vy=Math.sin(a)}}}
  tailOf(b)}
@@ -206,7 +206,7 @@ function moveBall(b,dt){
 function slash(a,b,c,d,w=6,m=.22,delay=0,p=0){if(slashes.length<50)slashes.push({a,b,c,d,w,m,p,t:-delay})}
 // Shuriken fly from the paddle: they knock back a falling ball, send enemy shots home and carve the nearest bricks.
 function strike(free){
- if(mode!=='play'||clearT||cutin||arrive||duo&&duo.wait>0)return;
+ if(mode!=='play'||clearT||cutin||arrive||halted()||duo&&duo.wait>0)return;
  if(!free){if(charge<1){sfx.toss();return}charge--;sfx.strike();shake=Math.max(shake,.1)}
  const y=padY(),t=[];
  if(!free){for(const b of balls)if(!b.stuck&&b.vy>0&&b.y>y-110&&Math.abs(b.x-pad.x)<200)t.push(b);
@@ -271,7 +271,7 @@ function step(dt){
  if(!balls.length){
   if(G.demo){serve();return}
   G.lives--;combo=0;rally=0;heat=0;fever=false;muffle=1.3;slash(20,H-40,W-20,H-90,12,.4,0,1);ppu.mos=9;buzz([60,40,60]);sfx.lose();jolt(1);shove(tough()<1?0:1,grit(.3,.15));save();ui();
-  if(G.lives<=0)over();else{if(foe&&tough()>=.6)balls=[{x:foe.x,y:58,vx:0,vy:1,hold:G.lives>1?1.2:1.75,foe:true,idle:0,trail:[]}];else{serve();balls[0].wait=1.4;rocks=[]}if(foe&&G.lives===1)foe.cd=Math.max(foe.cd,2);if(G.lives>1)say(`${G.lives} ${G.lives===1?'life':'lives'} left`)}}}
+  if(G.lives<=0)over();else{if(foe&&tough()>=.6)balls=[{x:foe.x,y:58,vx:0,vy:1,hold:G.lives>1?1.2:1.75,foe:true,idle:0,trail:[]}];else{serve();balls[0].wait=1.4;rocks=[]}if(foe&&G.lives===1)foe.cd=Math.max(foe.cd,2);if(G.lives>1)say(`${G.lives} ${G.lives===1?'life':'lives'} left`,{hearts:G.lives,c:'#9cc8ff'})}}}
 function launch(){if(arrive){skipArrive();return}for(const b of balls)if(b.stuck){b.stuck=false;const a=(Math.random()-.5)*.9;b.vx=Math.sin(a);b.vy=-Math.cos(a);sfx.launch();versus=null}}
 
 /* ---- Screens ---- */
@@ -280,11 +280,11 @@ function launch(){if(arrive){skipArrive();return}for(const b of balls)if(b.stuck
 // burn: 1 for a word underlined by burning cuts, and for the first word of the title 2, a plate with the word burnt into it.
 const big=(s,p=0,burn=0)=>`<h2>${s.split('|').map((q,i)=>{const c=word(q,34),b=burn&&!i?2:burn,[w,h]=b>1?plateSize(q):[c.width,c.height+b*18];return`<canvas class="rs${b>1?' plate':''}" role="img" aria-label="${q}" data-s="${q}" data-p="${p>1?i&1:+p}" data-b="${b}" width="${w}" height="${h}" style="width:${Math.round(c.width*1.4)}px"></canvas>`}).join('')}</h2>`;
 // The title's letters are underlined by cuts that go on burning.
-let heads=[];const headline=dt=>{for(const o of heads){o.t+=dt;const c=o.c,q=c.getContext('2d'),t=calm?9:o.t,y=34*.95;q.clearRect(0,0,c.width,c.height);if(o.b>1){plate(q,c,o,t,dt);continue}if(o.b)burning(q,o.s,34,c.width/2,y,t,false,o.p);slashWord(q,o.s,34,c.width/2,y,t,o.p,o.b?2.5:1);if(o.b){burning(q,o.s,34,c.width/2,y,t,true,o.p);if(!calm)glitch(q,c,o)}}heads=heads.filter(o=>(o.b||o.t<1.2)&&!calm)};
-const ignite=()=>{heads=[...$('ov').querySelectorAll('.rs')].map((c,i)=>({c,s:c.dataset.s,p:+c.dataset.p,b:+c.dataset.b,t:-.12-i*.22}))};
+let heads=[];const headline=dt=>{for(const o of heads){o.t+=dt;const c=o.c,q=c.getContext('2d'),t=calm?9:o.t,y=34*.95;q.clearRect(0,0,c.width,c.height);if(o.b>1){plate(q,c,o,t,dt);continue}if(o.b)burning(q,o.s,34,c.width/2,y,t,false,o.p);if(!o.b&&o.t>1.2&&!calm){neonWord(q,c,o);continue}slashWord(q,o.s,34,c.width/2,y,t,o.p,o.b?2.5:1);if(o.b){burning(q,o.s,34,c.width/2,y,t,true,o.p);if(!calm)glitch(q,c,o)}}heads=heads.filter(o=>o.c.isConnected&&!calm)};
+const ignite=()=>{heads=[...$('ov').querySelectorAll('.rs')].map((c,i)=>({c,s:c.dataset.s,p:+c.dataset.p,b:+c.dataset.b,t:-.12-i*.22}));NEON.dirty=1};
 function show(html,cls=''){$('ov').className=cls;$('ov').innerHTML=(cls==='title'?blazeCv:'')+`<div class="box" role="dialog" aria-modal="true">${html}</div>`;$('ov').hidden=false;ignite();const b=$('ov').querySelector('.menu button')||$('ov').querySelector('button');if(b)b.focus({preventScroll:true})}
 function wipe(){if(calm)return;const w=$('wipe');w.className='';void w.offsetWidth;w.className='run'}
-function hide(){ptr.clear();lead=null;if(duo)duo.lead=[null,null];$('ov').hidden=true;$('ov').innerHTML='';keys={}}
+function hide(){NEON.l=[];ptr.clear();lead=null;if(duo)duo.lead=[null,null];$('ov').hidden=true;$('ov').innerHTML='';keys={}}
 function title(){if(duo)duoEnd();G=fresh();G.demo=true;build();mode='title';titleMenu();entrance()}
 function titleMenu(){
  const s=mem.get('run');
@@ -300,7 +300,8 @@ function loadout(word,done,back){
  kitDraw=()=>{const at=document.activeElement&&document.activeElement.dataset.k;
   $('worn').textContent=worn.length+'/2';{const m=mixOf(worn);$('mixn').textContent=m?'Combo: '+m.n:'Two weapons make a combo';$('mixn').style.cssText=m?`--c:${POW[m.a].c};--c2:${POW[m.b].c}`:'';$('mixn').className=m?'mixn set':'mixn'}
   $('kit').innerHTML=MODS.map(k=>{const p=POW[k],on=worn.includes(k),nu=spoils.includes(k);
-   return nu||locker.includes(k)?`<button data-k="${k}" class="${nu?'nu':on?'on':''}" style="--c:${p.c}"${nu?'':` aria-pressed="${on}"`}>${icon(p.p,on||nu?INK:p.c)}<span><b>${p.n}</b>${nu?'<em>Secure</em>':p.s}</span></button>`:'<div aria-label="Not found yet">?</div>'}).join('');
+   return nu||locker.includes(k)?`<button data-k="${k}" class="${nu?'nu':on?'on':''}" style="--c:${p.c}"${nu?'':` aria-pressed="${on}"`}>${icon(p.p,on||nu?'#ffffff':p.c)}<span><b>${p.n}</b>${nu?'<em>Secure</em>':p.s}</span></button>`:'<div aria-label="Not found yet">?</div>'}).join('');
+  NEON.dirty=1;
   if(at){const b=$('kit').querySelector(`[data-k="${at}"]`);if(b)b.focus({preventScroll:true})}};
  kitDraw();
  $('kit').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,nu=spoils.includes(k);
@@ -314,7 +315,7 @@ function loadout(word,done,back){
 const clean=s=>({cd:Object.fromEntries(MODS.map(k=>[k,+(s.cd||{})[k]||0])),mods:mods(s.mods).slice(0,2),found:mods(s.found),rel:Object.fromEntries(Object.entries(s.rel||{}).filter(([k])=>REL[k])),power:s.power&&UPS.includes(s.power.id)&&s.power.left>0?s.power:null});
 function begin(s){wake();G={...fresh(),...(s?{...s,...clean(s)}:{mods:locker.length?worn:[]}),demo:false};mode='play';hide();build();intro()}
 function intro(){const f=G.floor,b=f%4===0;if(b)arriveStart(shipOf());else if(calm)shout('FLOOR '+f,.5);else versus={t:-.3,a:RIVALS[caveOf(f)],b:'FLOOR '+f};
- if(f>1&&(f-1)%4===0)say(`${cave().name}. Tier ${ROM[tierOf(f)]} power-ups.`)}
+ if(f>1&&(f-1)%4===0)say(`${cave().name}. Tier ${ROM[tierOf(f)]} power-ups.`,{h:cave().name,s:`Tier ${ROM[tierOf(f)]} power-ups`,c:'#ffa04c',p:TOWN,hold:2.8})}
 function cleared(){
  // every floor cleared gives a heart back, up to the five a run starts with; a kaiju gives one on top
  // A kaiju down: what its wall gave up is safe from here on, and gets shown off.
@@ -336,12 +337,12 @@ function over(){
  show(`${big('GAME|OVER')}<p class="big">Floor ${G.floor}. ${G.score.toLocaleString()} points${G.score>old?'. New best':''}</p>${G.found.length?`<p class="big lost">Lost ${G.found.map(k=>POW[k].n).join(', ')}</p>`:''}<nav class="menu"><button class="go" id="again">Again</button><button class="go" id="home">Title</button></nav>`);$('home').onclick=title;$('again').onclick=setOut;
  // a lost run takes what it was carrying with it
  G.found=[];ui()}
-const held=()=>{const m=mixOf(G.mods),c=(k,t)=>`<li style="background:${POW[k].c}">${POW[k].n}${t}</li>`,l=[...G.mods.map(k=>c(k,'')),...(m?[`<li style="background:linear-gradient(100deg,${POW[m.a].c} 50%,${POW[m.b].c} 50%)">${m.n}${G.mixed?', used':''}</li>`]:[]),...G.found.map(k=>c(k,', not secured')),...(G.power?[c(G.power.id,' '+ROM[G.power.t])]:[]),...Object.keys(G.rel).map(k=>`<li>${REL[k].n}${G.rel[k]>1?' ×'+G.rel[k]:''}</li>`)];return l.length?`<ul class="chips">${l.join('')}</ul>`:''};
+const held=()=>{const m=mixOf(G.mods),c=(k,t)=>`<li style="--c:${POW[k].c}">${POW[k].n}${t}</li>`,l=[...G.mods.map(k=>c(k,'')),...(m?[`<li style="--c:${POW[m.a].c};--c2:${POW[m.b].c}">${m.n}${G.mixed?', used':''}</li>`]:[]),...G.found.map(k=>c(k,', not secured')),...(G.power?[c(G.power.id,' '+ROM[G.power.t])]:[]),...Object.keys(G.rel).map(k=>`<li>${REL[k].n}${G.rel[k]>1?' ×'+G.rel[k]:''}</li>`)];return l.length?`<ul class="chips">${l.join('')}</ul>`:''};
 function pause(){
  if(mode==='pause'){mode='play';ease=0;wake();hide();return}if(mode!=='play')return;mode='pause';keys={};
  show(`${big('PAUSED')}<nav class="menu"><button class="go" id="res">Resume</button>${['music','sfx','calm'].map(k=>`<button class="go" id="o-${k}">${optText(k)}</button>`).join('')}<button class="go" id="quit">${duo?'Quit match':'Quit run'}</button></nav>${duo?'':held()}`);
  $('res').onclick=pause;for(const k of['music','sfx','calm'])$('o-'+k).onclick=e=>{if(k==='calm')calm=!calm;else opt[k]=!opt[k];keepOpt();e.currentTarget.textContent=optText(k)};$('quit').onclick=()=>{if(!duo){record();mem.set('run',null)}title()}}
-let sayT;function say(t){if(G.demo||duo)return;$('say').textContent=t;$('say').classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>$('say').classList.remove('on'),2600)}
+function say(t,o){if(!G.demo&&!duo)notice(t,o)}
 function ui(){
  if(duo||mode==='prize')return;
  $('floor').textContent='Floor '+G.floor;$('place').textContent=cave().name;$('score').textContent=G.score.toLocaleString();
@@ -420,7 +421,7 @@ function mood(){
  else if(mode==='pause')M.tone=420;else if(mode==='pick'||mode==='win'||mode==='kit')M.tone=1500;else if(mode==='over'){M.tone=duo?2500:500;M.goal=duo?2:0}else{M.tone=14000;M.goal=4}}
 let odd=0,bgT=0;
 function frame(t){const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;
- if(mode==='play'||(mode==='title'||mode==='prize')&&!calm){ease=Math.min(1,ease+dt*1.2);if(cutin&&(cutin.t+=dt)>(cutin.mix?.95:.75))cutin=null;stopT-=dt;if(cutin||stopT>0)time+=dt;else acc+=dt*(.1+.9*ease);while(acc>=1/120){acc-=1/120;step(1/120);if(mode!=='play'&&mode!=='title'&&mode!=='prize'){acc=0;break}}}
+ if(mode==='play'||(mode==='title'||mode==='prize')&&!calm){ease=Math.min(1,ease+dt*1.2);if(cutin&&(cutin.t+=dt)>(cutin.mix?.95:.75))cutin=null;stopT-=dt;if(halted()){ease=0;for(const p of duo?duo.s.map(S=>S.pad):[pad])p.tr=null;time+=dt}else if(cutin||stopT>0)time+=dt;else acc+=dt*(.1+.9*ease);while(acc>=1/120){acc-=1/120;step(1/120);if(mode!=='play'&&mode!=='title'&&mode!=='prize'){acc=0;break}}}
  else time+=dt;
- mood();bgT+=dt;if(++odd%2){listen();backdrop(bgT);bgT=0}if(mode==='play')clock();flameTick(dt);alarmTick(dt);if(heads.length)headline(dt);if(prize)emblem(dt);blaze();draw(dt);requestAnimationFrame(frame)}
+ mood();bgT+=dt;if(++odd%2){listen();backdrop(bgT);bgT=0}if(mode==='play')clock();flameTick(dt);alarmTick(dt);if(heads.length)headline(dt);neonTick(dt);noticeTick(dt);if(prize)emblem(dt);blaze();draw(dt);requestAnimationFrame(frame)}
 function start(){Object.assign(opt,{music:saved.music!==false,sfx:saved.sfx!==false});muteUi();title();sync();size();const ro=new ResizeObserver(size);ro.observe($('stage'));addEventListener('resize',size);requestAnimationFrame(frame)}

@@ -96,7 +96,7 @@ function crush(by,l,edge){
  if(!by){tags.push({s:s?'RAMMED':'CRUSH',x:W/2,y:H*.4,t:0,big:1});G.score+=400*tierOf(G.floor);if(s){hurt(s,Math.ceil(s.max*(.07+.07*m)),true);if(s.hp>0){s.hack=1.4;s.act=null;sfx.roar(s.k)}}else{foe.stun=1.3;foe.safe=1.3;hitFoe(20+18*m)}return}
  if(G.demo)return;
  tags.push({s:'CRUSHED',x:W/2,y:H*.6,t:0,big:1,r:true,flat:1});pad.hurt=Math.max(pad.hurt,2.5);G.lives--;combo=0;muffle=.9;jolt(1);sfx.lose();save();ui();
- if(G.lives<=0)over();else say(`${G.lives} ${G.lives===1?'life':'lives'} left`)}
+ if(G.lives<=0)over();else say(`${G.lives} ${G.lives===1?'life':'lives'} left`,{hearts:G.lives,c:'#9cc8ff'})}
 
 /* ---- Looks ---- */
 // Steel until someone takes it, in each world's own shade.

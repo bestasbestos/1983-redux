@@ -68,7 +68,7 @@ function send(a,b,u){
 for(const k of['drake','saw','volt','twin'])FIRE[k]=()=>{send(k,null);buzz([20,30,120])};
 // The two worn weapons slam together: play stops for a moment, the name is cut in, and out it comes.
 function fuse(){
- const m=mixOf(G.mods),s=shipOf(),u=G.power||G.perk;if(!m||mode!=='play'||clearT||cutin||arrive||duo&&duo.wait>0)return;
+ const m=mixOf(G.mods),s=shipOf(),u=G.power||G.perk;if(!m||mode!=='play'||clearT||cutin||arrive||halted()||duo&&duo.wait>0)return;
  if(G.mixed||s&&s.away){sfx.no();return}
  G.mixed=true;versus=null;cutin={t:0,mix:m,s:duo?duo.turned:0,u:u&&u.id};sfx.mix();buzz([30,30,30,30,260]);jolt2=.5;send(m.a,m.b,u&&u.id);save();ui();if(duo)duoUi()}
 // The button, its two colours the two weapons'. S: a seat in a two-player match.
@@ -216,7 +216,7 @@ function vault(g,b,a,y,pul){
 // Won: the field behind the screen goes over to the new weapon, which fires away while its emblem lands in front.
 let prize=null;
 function trophy(l,done){
- const k=l[0],real=G,p=POW[k];buzz([40,30,40,30,160]);mode='prize';prize={k,t:0,next:1.7,real,left:l.slice(1),done};banner=null;$('say').classList.remove('on');
+ const k=l[0],real=G,p=POW[k];buzz([40,30,40,30,160]);mode='prize';prize={k,t:0,next:1.7,real,left:l.slice(1),done};banner=null;hush1();
  G={...fresh(),demo:true,floor:Math.max(1,real.floor-1),kills:real.kills,mods:[k]};build();
  if(k==='nano')bricks.filter(b=>b.kind==='brick').sort(()=>Math.random()-.5).slice(0,5).forEach(b=>{b.kind='turret';b.hp=b.max=6});
  show(`<canvas id="gem" width="176" height="150" aria-hidden="true"></canvas>${big(p.n.toUpperCase().replace(' ','|'))}<p class="big">${p.s}</p><nav class="menu"><button class="go" id="take">Take it</button></nav>`,'prize');

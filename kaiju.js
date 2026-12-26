@@ -17,7 +17,7 @@ const dart=(x,y,vx,vy,o)=>rocks.push({x,y,vx,vy,r:11,a:0,big:true,...o}),aim=(x,
 // Caught by a signature attack: that costs a heart, though never the last one.
 function maul(x=pad.x){
  if(mauled>0||clearT||!G||G.demo)return;mauled=2.4;pad.hurt=Math.max(pad.hurt,3);buzz([60,40,160]);burst(x,padY(),RAGE,40,1.6);ring(x,padY(),180,RAGE);
- if(G.lives>1){G.lives--;combo=0;jolt(1);sfx.lose();muffle=.9;save();ui();say(`${G.lives} ${G.lives===1?'life':'lives'} left`);tags.push({s:'CRUSHED',x:pad.x,y:padY()-70,t:0,r:true,flat:1})}else{pad.hurt=5;jolt(.6);sfx.crack()}}
+ if(G.lives>1){G.lives--;combo=0;jolt(1);sfx.lose();muffle=.9;save();ui();say(`${G.lives} ${G.lives===1?'life':'lives'} left`,{hearts:G.lives,c:'#9cc8ff'});tags.push({s:'CRUSHED',x:pad.x,y:padY()-70,t:0,r:true,flat:1})}else{pad.hurt=5;jolt(.6);sfx.crack()}}
 
 /* ---- Ways of attacking. Each returns true when it is over ---- */
 const every=(A,dt,q)=>{if((A.q-=dt)>0)return false;A.q=q;A.i++;return true};
@@ -72,7 +72,7 @@ function announce(b){tags.push({s:kaiju(b).s,x:W/2,y:H*.46,t:-.05,big:1,r:true,f
 function roar(b,a=1){sfx.roar(b.k);jolt(.55*a);buzz([30,20,200]);for(let i=0;i<3;i++)ring(b.x+b.w/2,b.y+b.h/2,260+i*150,glowOf(b));ppu.wave=9;for(const o of bricks)if(o.hp>0)o.flash=.05+Math.random()*.1}
 function kaijuStep(b,dt){
  const K=kaiju(b);b.lights=(b.lights||0)+dt;
- if(b.hp<b.max/2&&!b.rage&&!b.sig){b.rage=1;b.act=null;b.run=0;b.lift=0;b.arm=0;roar(b);seize();burst(b.x+b.w/2,b.y+b.h/2,RAGE,50,1.6);say(K.half);b.sg=Math.min(b.sg,1.6)}
+ if(b.hp<b.max/2&&!b.rage&&!b.sig){b.rage=1;b.act=null;b.run=0;b.lift=0;b.arm=0;roar(b);seize();burst(b.x+b.w/2,b.y+b.h/2,RAGE,50,1.6);say(K.half,{c:K.c,p:CLAW,boss:1,hold:3});b.sg=Math.min(b.sg,1.6)}
  if(b.hack>0){b.hack-=dt;b.act=null;return}
  // it walks: a heave, a footfall, a heave
  if(!b.sig&&!b.away){const v=K.v*(b.run||1)*(b.rage?1.25:1);b.st+=dt*(b.run?2.2:1);const p=b.st%1.15/1.15;b.x+=b.dir*v*2*Math.pow(Math.sin(p*Math.PI),2)*dt;if(b.st>=1.15){b.st-=1.15;if(!b.run){sfx.step(.25+b.k*.06);shake=Math.max(shake,.07+b.k*.012)}for(let i=0;i<4;i++)chips(b.x+Math.random()*b.w,b.y+b.h,'#8890a8',1,60)}
@@ -103,7 +103,7 @@ function crumble(o){o.dead=true;chips(o.x,o.y,'#d8d4c0',18,240);chips(o.x,o.y,'#
 // With its core open, balls and strikes do twice the damage.
 const armour=(b,d)=>b.kind==='boss'&&b.open>.6?(tags.length<3&&tags.push({s:'CORE',x:b.x+b.w/2,y:b.y+b.h+40,t:0}),d*2):d;
 function fell(b){
- const K=kaiju(b);haz=[];dark=0;say(K.end);sfx.roar(b.k);jolt(1);buzz([80,40,80,40,300]);for(let i=0;i<26;i++)boom(b.x+Math.random()*b.w,b.y+Math.random()*b.h*1.2,60+Math.random()*50,0,i*.045);for(let i=0;i<5;i++)ring(b.x+b.w/2,b.y+b.h/2,200+i*170,i%2?'#ffffff':K.c)}
+ const K=kaiju(b);haz=[];dark=0;say(K.end,{c:K.c,p:CLAW,hold:2.8});sfx.roar(b.k);jolt(1);buzz([80,40,80,40,300]);for(let i=0;i<26;i++)boom(b.x+Math.random()*b.w,b.y+Math.random()*b.h*1.2,60+Math.random()*50,0,i*.045);for(let i=0;i<5;i++)ring(b.x+b.w/2,b.y+b.h/2,200+i*170,i%2?'#ffffff':K.c)}
 
 /* ---- Hull ---- */
 const KW=180,KH=80;

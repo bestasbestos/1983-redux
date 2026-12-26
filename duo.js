@@ -142,9 +142,9 @@ function duoPick(){
  wake();if(duo)duoEnd();mode='kit';const old=mem.get('duo'),ready=[false,false];
  picks=[{m:['beam','grape'],u:'wide'},{m:['sun','nano'],u:'seek'}].map((d,i)=>{const o=(Array.isArray(old)&&old[i])||d,m=mods(o.m).slice(0,2);return{m:m.length?m:d.m,u:UPS.includes(o.u)?o.u:d.u}});
  halves(i=>`<div class="top">${big('LOADOUT',i)}<button class="sq" data-x aria-label="Back">${icon('M5 5L19 19M19 5L5 19','#ffffff')}</button><button class="go" data-r aria-pressed="false">Ready</button></div><p class="mixn" data-m></p><div class="ups ten" data-k></div><div class="ups" data-u></div>`);
- const draw2=i=>{const h=document.querySelector(`.h${i}`),p=picks[i],card=(k,on)=>`<button data-c="${k}" class="${on?'on':''}" aria-pressed="${on}" style="--c:${POW[k].c}">${icon(POW[k].p,on?INK:POW[k].c)}<b>${POW[k].n}</b></button>`;
+ const draw2=i=>{const h=document.querySelector(`.h${i}`),p=picks[i],card=(k,on)=>`<button data-c="${k}" class="${on?'on':''}" aria-pressed="${on}" style="--c:${POW[k].c}">${icon(POW[k].p,on?'#ffffff':POW[k].c)}<b>${POW[k].n}</b></button>`;
   h.querySelector('[data-k]').innerHTML=MODS.map(k=>card(k,p.m.includes(k))).join('');h.querySelector('[data-u]').innerHTML=UPS.map(k=>card(k,p.u===k)).join('');
-  {const m=mixOf(p.m),e=h.querySelector('[data-m]');e.textContent=m?'Combo: '+m.n:'Two weapons make a combo';e.className=m?'mixn set':'mixn';e.style.cssText=m?`--c:${POW[m.a].c};--c2:${POW[m.b].c}`:''}const r=h.querySelector('[data-r]');r.classList.toggle('set',ready[i]);r.setAttribute('aria-pressed',ready[i])};
+  {const m=mixOf(p.m),e=h.querySelector('[data-m]');e.textContent=m?'Combo: '+m.n:'Two weapons make a combo';e.className=m?'mixn set':'mixn';e.style.cssText=m?`--c:${POW[m.a].c};--c2:${POW[m.b].c}`:''}const r=h.querySelector('[data-r]');NEON.dirty=1;r.classList.toggle('set',ready[i]);r.setAttribute('aria-pressed',ready[i])};
  draw2(0);draw2(1);
  $('ov').onclick=e=>{const h=e.target.closest('.half');if(!h||mode!=='kit')return;const i=+h.dataset.h,p=picks[i],c=e.target.closest('[data-c]');
   if(e.target.closest('[data-x]')){$('ov').onclick=null;title();return}

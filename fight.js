@@ -38,7 +38,8 @@ function foeStep(dt,going){
 /* ---- Loadout weapons ---- */
 let beam=null,sun=null,hole=null,wave=null,volley=[],pellets=[],bots=[],nanoT=0,flare=0;
 function calmDown(){beam=sun=hole=wave=null;volley=[];pellets=[];arts=[]}
-function arm(){calmDown();G.cd.sun=0;nanoT=.5;flare=0;bots=G.mods.includes('nano')?Array.from({length:calm?12:30},()=>({x:pad.x+Math.random()*40-20,y:padY(),vx:0,vy:-60,a:Math.random()*TAU})):[]}
+// A new floor finds every weapon recharged.
+function arm(){calmDown();const cold=Object.values(G.cd).some(v=>v>0);for(const k in G.cd)G.cd[k]=0;nanoT=.5;flare=0;bots=G.mods.includes('nano')?Array.from({length:calm?12:30},()=>({x:pad.x+Math.random()*40-20,y:padY(),vx:0,vy:-60,a:Math.random()*TAU})):[];return cold}
 // Weapons melt iron, and take a share of a ship's armour so they matter as much late as early.
 const burn=(b,d,share=0,soft)=>{if(b.hp<=0||spared(b))return;if(b.kind==='iron'){b.hp=0;chips(b.x+31,b.y+14,'#8890a8',7)}else hurt(b,Math.ceil(b.kind==='boss'?Math.max(d*.35,b.max*share*.5):d),soft)};
 const mid=b=>[b.x+b.w/2,b.y+b.h/2];
@@ -51,7 +52,7 @@ const FIRE={
  hole(){const l=prey();let q=l[0],m=-1;for(const b of l){const n=l.filter(o=>Math.hypot(o.x-b.x,o.y-b.y)<115).length;if(n>m){m=n;q=b}}const[x,y]=q?mid(q):[W/2,H*.3];hole={t:0,x,y,tick:0};sfx.hole()},
  wave(){wave={x:pad.x,y:padY(),hit:new Set};sfx.wave();shake=Math.max(shake,.25)}};
 function fire(i){
- if(i===2){fuse();return}const k=G.mods[i],s=shipOf();if(!k||!FIRE[k]||mode!=='play'||clearT||cutin||arrive||duo&&duo.wait>0)return;
+ if(i===2){fuse();return}const k=G.mods[i],s=shipOf();if(!k||!FIRE[k]||mode!=='play'||clearT||cutin||arrive||halted()||duo&&duo.wait>0)return;
  if(G.cd[k]>0||s&&s.away){sfx.no();return}
  G.cd[k]=POW[k].cd;versus=null;FIRE[k]();ui()}
 function weapons(dt,going){
